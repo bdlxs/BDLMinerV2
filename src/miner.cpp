@@ -1233,7 +1233,7 @@ bool minerAsicWork(AsicWork &out) {
         work::build(board, extranonce2Counter++, out);
         out.generation = workGeneration; out.height = board.blockHeight(activeMiningCoin);
         // The ASIC ORs its rolling bits into the job version. Clear only negotiated bits.
-        uint32_t version = board.version & ~out.versionMask;
+        uint32_t version = board.version & ~coin::versionMaskForCoin(activeMiningCoin);
         memcpy(out.header, &version, 4);
     }
     xSemaphoreGive(jobMutex);
@@ -1242,7 +1242,7 @@ bool minerAsicWork(AsicWork &out) {
 bool minerAsicCurrent(uint32_t generation) { return boardValid && generation == workGeneration.load(); }
 bool minerAsicReady() { return boardValid; }
 double minerAsicCandidate(AsicWork &w, uint32_t nonce, uint32_t bits, double minimumDifficulty) {
-    if (!minerAsicCurrent(w.generation) || (bits & ~w.versionMask)) return -1;
+    if (!minerAsicCurrent(w.generation) || (bits & ~coin::versionMaskForCoin(activeMiningCoin))) return -1;
     AsicWork candidate = w;
     uint32_t version; memcpy(&version, candidate.header, 4); version |= bits;
     memcpy(candidate.header, &version, 4); memcpy(candidate.header + 76, &nonce, 4);

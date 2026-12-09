@@ -13,7 +13,7 @@ use bdlminer_app::update::{Firmware, FirmwareWriter};
 use bdlminer_app::App;
 use esp_idf_svc::sys::*;
 
-use crate::wifi;
+use crate::wifi::link_up;
 
 /// Accepted shares cannot be the proof: at difficulty 1 a 1 MH/s miner
 /// waits about 70 minutes for one.
@@ -204,7 +204,7 @@ pub fn poll_trial(app: &App) {
         confirm(app, "connected to the pool and mining");
         return;
     }
-    if now >= if wifi::link_up() { TRIAL_MS } else { OFFLINE_TRIAL_MS } {
+    if now >= if link_up() { TRIAL_MS } else { OFFLINE_TRIAL_MS } {
         app.log(&format!(
             "[update] firmware {} did not prove itself in {} minutes: back to the previous one",
             bdlminer_app::platform::FW_VERSION,

@@ -47,6 +47,7 @@ class Protocol {
 public:
     void reset();
     void setCredentials(const std::string &user, const std::string &password);
+    void setMiningCoin(uint8_t coin) { miningCoin_ = coin; }
 
     std::string configureVersionRolling();
     std::string subscribe(const char *agent);
@@ -77,6 +78,7 @@ private:
     bool hasJob_ = false;
     bool authorized_ = false;
     uint32_t versionMask_ = 0;
+    uint8_t miningCoin_ = 0;  // coin::Id
     bool configureRequested_ = false;
     uint32_t nextId_ = 10;
     ShareAck pending_[kMaxPendingShares] = {};

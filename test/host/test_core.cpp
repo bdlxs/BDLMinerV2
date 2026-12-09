@@ -18,10 +18,12 @@
 
 #include "core/address.h"
 #include "core/coin.h"
+#include "core/bm1397.h"
 #include "core/fill.h"
 #include "core/sha256.h"
 #include "core/stratum.h"
 #include "core/work.h"
+#include "core/bm1397.h"  // for incrementMask
 
 static int failures = 0;
 #define CHECK(cond)                                                    \
@@ -763,12 +765,65 @@ static void testMoreCoinAddresses() {
     for(unsigned id=0;id<coin::Count;++id) {
         assert(coin::fromTicker(coin::ticker(id))==id);
         uint32_t version=id==coin::DGB?0x20000200:0x20000000; // DigiByte BLOCK_VERSION_SHA256D = 2 << 8
-        assert(coin::jobCompatible(id,version,0x1fffe000));
+        assert(coin::jobCompatible(id,version,coin::versionMaskForCoin(id)));
     }
     // Zero is DigiByte Scrypt; every algorithm except SHA-256d (2) is refused.
     for(uint32_t algo=0;algo<16;++algo)assert(coin::jobCompatible(coin::DGB,0x20000000|(algo<<8),0)==(algo==2));
     assert(!coin::jobCompatible(coin::DGB,0x20000200,0x100));
     puts("BSV/XEC/DGB: official address vectors, network isolation, checksums and SHA-256d algorithm/rolling guards passed");
+}
+
+static void testVersionMasks() {
+    // Test exact mask values
+    assert(coin::versionMaskForCoin(coin::BTC) == 0x1fffe000u);
+    assert(coin::versionMaskForCoin(coin::BCH) == 0x1fffe000u);
+    assert(coin::versionMaskForCoin(coin::BSV) == 0x1fffe000u);
+    assert(coin::versionMaskForCoin(coin::XEC) == 0x1fffe000u);
+    assert(coin::versionMaskForCoin(coin::DGB) == 0x1fffe000u);
+    assert(coin::versionMaskForCoin(coin::PPC) == 0x1fffe000u);
+    assert(coin::versionMaskForCoin(coin::AUTO) == 0x1f00e000u);  // 0x1fffe000 & ~0x00ff0f00
+    assert(coin::versionMaskForCoin(coin::LCC) == 0x1f00e000u);  // 0x1fffe000 & ~0x00ff0000
+
+    // Test LCC POW_TYPE preservation (bits 16-23 must not roll)
+    {
+        uint32_t lcc_mask = coin::versionMaskForCoin(coin::LCC);
+        assert((lcc_mask & 0x00ff0000u) == 0);  // Bits 16-23 are zero (frozen)
+        
+        // Test carry propagation through frozen bits
+        uint32_t v = 0x20000000;
+        for (int i = 0; i < 100; ++i) {
+            v = bm1397::incrementMask(v, lcc_mask);
+            assert((v & 0x00ff0000u) == 0);  // POW_TYPE bits 16-23 must stay zero
+        }
+    }
+
+    // Test DGB algo bits (8-11) preservation
+    {
+        uint32_t dgb_mask = coin::versionMaskForCoin(coin::DGB);
+        assert((dgb_mask & 0x00000f00u) == 0);  // Bits 8-11 are zero (frozen)
+        
+        uint32_t v = 0x20000000;
+        for (int i = 0; i < 100; ++i) {
+            v = bm1397::incrementMask(v, dgb_mask);
+            assert((v & 0x00000f00u) == 0);  // Algo bits 8-11 must stay zero
+        }
+    }
+
+    // Test AUTO mode (conservative: both LCC and DGB bits frozen)
+    {
+        uint32_t auto_mask = coin::versionMaskForCoin(coin::AUTO);
+        assert((auto_mask & 0x00ff0000u) == 0);  // LCC POW_TYPE bits frozen
+        assert((auto_mask & 0x00000f00u) == 0);  // DGB algo bits frozen
+        
+        uint32_t v = 0x20000000;
+        for (int i = 0; i < 100; ++i) {
+            v = bm1397::incrementMask(v, coin::versionMaskForCoin(coin::AUTO));
+            assert((v & 0x00ff0000u) == 0);  // LCC POW_TYPE preserved
+            assert((v & 0x00000f00u) == 0);   // DGB algo bits preserved
+        }
+    }
+
+    puts("Version mask invariants and POW_TYPE preservation: passed");
 }
 
 
@@ -857,6 +912,7 @@ int main() {
     testCashAddr();
     testMoreCoinAddresses();
     testPeercoin();
+    testVersionMasks();
     printf(failures ? "\n%d FAILURE(S)\n" : "\nALL TESTS PASSED\n", failures);
     return failures ? 1 : 0;
 }

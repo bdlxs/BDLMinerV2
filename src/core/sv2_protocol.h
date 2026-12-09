@@ -67,10 +67,12 @@ private:
     std::string error_;
     size_t maxPayload_ = kMaxPayload;
     size_t maxJobMemory_ = kMaxJobMemory;
+    uint8_t miningCoin_ = 0;
     Event fail(const char *message);
     Event failVersionRolling();
     void activate(Slot &slot, uint32_t ntime, bool clean);
     size_t pendingIndex(uint32_t sequence) const;
     size_t freeSlot() const;
+    void setMiningCoin(uint8_t coin) { miningCoin_ = coin; }
 };
 } // namespace sv2

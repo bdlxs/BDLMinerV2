@@ -241,6 +241,7 @@ void netTask(void *) {
         if (client.connect(netPoolHost().c_str(), netPoolPort(), 10000)) {
             client.setNoDelay(true);
             proto.reset();
+            proto.setMiningCoin(settings.miningCoin);
             proto.setCredentials(settings.btcAddress.c_str(), settings.poolPassword.c_str());
             setStatus("Subscribing");
             uint32_t t0 = millis();

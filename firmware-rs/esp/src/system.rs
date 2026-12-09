@@ -154,6 +154,23 @@ impl SystemInfo for EspSystem {
             _ => "unavailable",
         }
     }
+    fn has_temperature_sensor(&self) -> bool {
+        #[cfg(any(esp32s2, esp32s3, esp32c3))]
+        {
+            // Try to read the chip temperature sensor once to verify it works.
+            let temp = chip_temperature();
+            temp.is_finite()
+        }
+        #[cfg(feature = "m5stickc-plus2")]
+        {
+            // M5StickC Plus2 has IMU temperature sensor
+            true
+        }
+        #[cfg(not(any(esp32s2, esp32s3, esp32c3, feature = "m5stickc-plus2")))]
+        {
+            false
+        }
+    }
     #[cfg(feature = "m5stickc-plus2")]
     fn on_battery(&self) -> i32 {
         crate::m5stickc::on_battery()

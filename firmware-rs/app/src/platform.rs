@@ -93,6 +93,11 @@ pub trait SystemInfo: Send + Sync {
     fn temperature_source(&self) -> &'static str {
         "unavailable"
     }
+    /// Returns true if the board has a functional temperature sensor.
+    /// Used to decide whether thermal limiting should be enabled by default.
+    fn has_temperature_sensor(&self) -> bool {
+        false
+    }
     /// 1 on battery, 0 on external power, -1 unknown or no battery.
     fn on_battery(&self) -> i32 {
         -1

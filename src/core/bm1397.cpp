@@ -61,13 +61,21 @@ Packet frequency(float mhz, float *actual) {
 }
 
 uint32_t incrementMask(uint32_t value, uint32_t mask) {
-    while (mask) {
-        uint32_t sum = (value & mask) + (mask & (~mask + 1));
-        uint32_t overflow = sum & ~mask;
-        value = (value & ~mask) | (sum & mask);
-        if (!overflow) break;
-        mask = overflow << 1;  // carry into the bits above
-    }
+    value &= 0xffffffff;
+    mask &= 0xffffffff;
+    
+    // Current value within allowed bits
+    uint32_t current = value & mask;
+    // Find lowest zero bit in allowed positions
+    uint32_t zeros = (~value) & mask;
+    if (!zeros) return value;  // all combinations exhausted
+    
+    // Find lowest zero bit in allowed positions
+    uint32_t lowest_zero = zeros & -zeros;
+    // Set this bit, clear all lower allowed bits
+    uint32_t new_current = (current | lowest_zero) & ~(lowest_zero - 1);
+    // Preserve frozen bits, update allowed bits
+    value = (value & ~mask) | (new_current & mask);
     return value;
 }
 

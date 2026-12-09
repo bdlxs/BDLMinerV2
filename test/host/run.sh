@@ -13,7 +13,7 @@ if [ "$1" = "pool" ]; then
     g++ -std=c++17 -O2 -Wall -pthread -Isrc -I"$JSON" test/host/pool_test.cpp $CORE -o .pio/host/pool_test
     exec .pio/host/pool_test "$@"
 fi
-g++ -std=c++17 -O2 -Wall -Isrc -I"$JSON" test/host/test_core.cpp $CORE -o .pio/host/test_core
+g++ -std=c++17 -O2 -Wall -Isrc -I"$JSON" test/host/test_core.cpp src/core/bm1397.cpp src/core/bm1370.cpp $CORE -o .pio/host/test_core
 .pio/host/test_core
 python3 test/host/test_sha256_oracle.py
 g++ -std=c++17 -O2 -Wall -Isrc test/host/test_v2_core.cpp -o .pio/host/test_v2_core

@@ -161,7 +161,7 @@ Event Protocol::handle(const Frame &f) {
         slot.job.extranonce1 = prefix_; slot.job.extranonce2Size = extranonceSize_;
         slot.job.id = std::to_string(id); slot.job.version = r.number(4);
         uint32_t rolling = r.number(1), branches = r.number(1);
-        slot.job.versionMask = rolling ? 0x1fffe000u : 0;
+        slot.job.versionMask = rolling ? coin::versionMaskForCoin(miningCoin_) : 0;
         if (!r.ok || option > 1 || rolling > 1 || branches > 32) return fail("Invalid SV2 job fields");
         for (uint32_t i = 0; i < branches; ++i) slot.job.branches.push_back(r.vector(32));
         slot.job.coinb1 = r.vector(r.number(2)); slot.job.coinb2 = r.vector(r.number(2));

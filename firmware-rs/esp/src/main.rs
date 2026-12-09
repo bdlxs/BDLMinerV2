@@ -26,7 +26,6 @@ mod m5stickc;
 #[cfg(feature = "nerdnos")]
 mod nerdnos;
 mod nvs;
-mod ota;
 #[cfg(any(feature = "gamma601", feature = "nerdnos", feature = "display"))]
 mod periph;
 mod portal;
@@ -44,6 +43,7 @@ use bdlminer_app::notify::{BodySink, HttpClient};
 use bdlminer_app::platform::{BoardKind, BoardProfile, Clock, Storage, SystemInfo};
 use bdlminer_app::pool;
 use bdlminer_app::std_platform::TcpNetwork;
+use bdlminer_esp::ota;
 use esp_idf_svc::eventloop::EspSystemEventLoop;
 use esp_idf_svc::hal::cpu::Core;
 use esp_idf_svc::hal::peripherals::Peripherals;

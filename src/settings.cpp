@@ -192,8 +192,19 @@ void settingsSanitize(Settings &settings) {
 // read the chip's own sensor. Every save stores every value, so a miner still
 // at the old default is raised once ("tmp75" marks it done, after a
 // successful save); any other saved choice, 0 included, is kept.
+// If the chip sensor is not functional, keep thermal limiting disabled (0).
 static void raiseChipThermalDefaultOnce() {
 #if !defined(BOARD_ASIC) && !defined(DISPLAY_M5UNIFIED) && !defined(CONFIG_IDF_TARGET_ESP32)
+    // Check if the chip temperature sensor is functional before enabling thermal limiting.
+    float temp = NAN;
+    #if CONFIG_IDF_TARGET_ESP32S2 || CONFIG_IDF_TARGET_ESP32S3 || CONFIG_IDF_TARGET_ESP32C3
+    temp = temperatureRead();
+    #endif
+    if (!std::isfinite(temp)) {
+        logf("[cfg] chip temperature sensor not available, thermal limiting disabled\n");
+        return;
+    }
+
     Preferences p;
     if (!p.begin(kNamespace, true)) return;
     bool done = p.isKey("tmp75");

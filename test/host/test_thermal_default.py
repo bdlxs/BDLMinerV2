@@ -13,8 +13,10 @@ prefix = r'''
 #include <cassert>
 #include <cstdint>
 #include <cstdio>
+#include <cmath>
 #include <map>
 #include <string>
+#define CONFIG_IDF_TARGET_ESP32S3 1
 ''' + constants + r'''
 struct Settings { uint8_t maxTemp = kChipSensorMaxTemp; } settings;
 static const char *kNamespace = "bdlminer";
@@ -30,6 +32,8 @@ struct Preferences {
     void putBool(const char *k, bool v) { assert(writable); stored[k] = v; }
     void end() {}
 };
+// Mock the chip temperature sensor - returns 25 C (valid reading)
+float temperatureRead() { return 25.0f; }
 '''
 tests = r'''
 int main() {

@@ -163,7 +163,7 @@ pub fn restore_station(saved: Option<&(String, String)>) {
         Some((ssid, password)) if ssid.len() <= 32 && password.len() <= 64 => station_raw(ssid, password),
         _ => unsafe { std::mem::zeroed() },
     };
-    set_station(&mut conf, false);
+    let _ = set_station(&mut conf, false);
 }
 
 /// The pool task's network: std TCP over lwIP, and the WiFi state.

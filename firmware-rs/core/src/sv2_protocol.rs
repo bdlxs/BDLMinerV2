@@ -2,6 +2,7 @@
 
 use crate::stratum::{RejectReason, Share, ShareAck};
 use crate::work::{self, Job};
+use crate::Coin;
 
 pub const MAX_PAYLOAD: usize = 16384;
 pub const MAX_JOB_MEMORY: usize = 32768;
@@ -133,6 +134,7 @@ pub struct Protocol {
     error: String,
     max_payload: usize,
     max_job_memory: usize,
+    miningCoin: u8,
 }
 
 impl Default for Protocol {
@@ -161,6 +163,7 @@ impl Default for Protocol {
             error: String::new(),
             max_payload: MAX_PAYLOAD,
             max_job_memory: MAX_JOB_MEMORY,
+            miningCoin: 0,
         }
     }
 }
@@ -174,6 +177,10 @@ impl Protocol {
         let (max_payload, max_job_memory) =
             if psram { (PSRAM_MAX_PAYLOAD, PSRAM_MAX_JOB_MEMORY) } else { (MAX_PAYLOAD, MAX_JOB_MEMORY) };
         Protocol { max_payload, max_job_memory, ..Self::default() }
+    }
+
+    pub fn set_mining_coin(&mut self, coin: u8) {
+        self.miningCoin = coin;
     }
 
     pub fn max_payload(&self) -> usize {
@@ -553,7 +560,7 @@ impl Protocol {
         slot.job.id = id.to_string();
         slot.job.version = r.number(4);
         let (rolling, branches) = (r.number(1), r.number(1));
-        slot.job.version_mask = if rolling != 0 { 0x1fff_e000 } else { 0 };
+        slot.job.version_mask = if rolling != 0 { Coin::from_id(self.miningCoin as u32).map(|c| c.version_mask()).unwrap_or(0x1fffe000) } else { 0 };
         if !r.ok || option > 1 || rolling > 1 || branches > 32 {
             return self.fail("Invalid SV2 job fields");
         }

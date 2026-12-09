@@ -490,7 +490,7 @@ fn more_coin_addresses() {
     for coin in Coin::ALL {
         assert_eq!(Coin::from_ticker(coin.ticker()), Some(coin));
         let version = if coin == Coin::Dgb { 0x20000200 } else { 0x20000000 };
-        assert!(coin.job_compatible(version, 0x1fffe000));
+        assert!(coin.job_compatible(version, coin.version_mask()));
     }
     for algo in 0..16u32 {
         assert_eq!(Coin::Dgb.job_compatible(0x20000000 | (algo << 8), 0), algo == 2);
@@ -556,5 +556,70 @@ fn peercoin() {
         assert_eq!(job.block_height(Coin::Ppc), 899272);
         job.coinb1.truncate(offset + 3);
         assert_eq!(job.block_height(Coin::Ppc), 0);
+    }
+}
+
+#[test]
+fn version_masks_and_pow_type_preservation() {
+    // Exact mask values
+    assert_eq!(Coin::Btc.version_mask(), 0x1fffe000);
+    assert_eq!(Coin::Bch.version_mask(), 0x1fffe000);
+    assert_eq!(Coin::Bsv.version_mask(), 0x1fffe000);
+    assert_eq!(Coin::Xec.version_mask(), 0x1fffe000);
+    assert_eq!(Coin::Dgb.version_mask(), 0x1fffe000);
+    assert_eq!(Coin::Ppc.version_mask(), 0x1fffe000);
+    assert_eq!(Coin::Auto.version_mask(), 0x1f00e000); // 0x1fffe000 & !0x00ff0f00
+    assert_eq!(Coin::Lcc.version_mask(), 0x1f00e000); // 0x1fffe000 & !0x00ff0000
+
+    // LCC POW_TYPE preservation (bits 16-23 must not roll)
+    {
+        let lcc_mask = Coin::Lcc.version_mask();
+        assert_eq!(lcc_mask & 0x00ff0000, 0); // Bits 16-23 must be zero (frozen)
+
+        let mut v = 0x20000000u32;
+        for _ in 0..100 {
+            v = increment_mask(v, lcc_mask);
+            assert_eq!(v & 0x00ff0000, 0); // POW_TYPE bits 16-23 must stay zero
+        }
+    }
+
+    // DGB algo bits (8-11) preservation
+    {
+        let dgb_mask = Coin::Dgb.version_mask();
+        assert_eq!(Coin::Dgb.version_mask() & 0x00000f00, 0); // Bits 8-11 zero (frozen)
+
+        let mut v = 0x20000000u32;
+        for _ in 0..100 {
+            v = increment_mask(v, dgb_mask);
+            assert_eq!(v & 0x00000f00, 0); // Algo bits 8-11 must stay zero
+        }
+    }
+
+    // AUTO mode: conservative, both LCC and DGB bits frozen
+    {
+        let auto_mask = Coin::Auto.version_mask();
+        assert_eq!(auto_mask & 0x00ff0000, 0); // LCC POW_TYPE bits frozen
+        assert_eq!(auto_mask & 0x00000f00, 0); // DGB algo bits frozen
+
+        let mut v = 0x20000000u32;
+        for _ in 0..100 {
+            v = increment_mask(v, auto_mask);
+            assert_eq!(v & 0x00ff0000, 0); // LCC POW_TYPE preserved
+            assert_eq!(v & 0x00000f00, 0);   // DGB algo bits preserved
+        }
+    }
+
+    // Increment function copied from bm1397.cpp for testing
+    fn increment_mask(value: u32, mask: u32) -> u32 {
+        let mut value = value & 0xffffffff;
+        let mut mask = mask & 0xffffffff;
+        
+        let current = value & mask;
+        let zeros = (!value) & mask;
+        if zeros == 0 { return value; }
+        
+        let lowest_zero = zeros & (zeros.wrapping_neg());
+        let new_current = (current | lowest_zero) & lowest_zero.wrapping_neg();
+        (value & !mask) | (new_current & mask)
     }
 }

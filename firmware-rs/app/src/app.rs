@@ -106,11 +106,31 @@ pub struct Platform {
 impl App {
     /// Loads the settings (or defaults), then builds the miner and services.
     pub fn new(p: Platform) -> Arc<Self> {
+        // Check if the chip temperature sensor is functional before creating the App.
+        // If the board has a chip sensor (ESP32-S2/S3/C3) but it's not functional,
+        // we'll disable thermal limiting to avoid permanent 25% power limit.
+        let board_m5 = p.board.m5;
+        let board_asic = p.board.asic();
+        let board_has_temp_sensor = p.board.temperature_sensor;
+        let system_has_temp_sensor = p.system.has_temperature_sensor();
+
         let console = p.console;
         let log = Arc::new(Log::new(move |line| console(line)));
         let mut values = Settings::defaults(&p.board);
         let sequence = settings::load(&mut *p.storage.lock().unwrap(), &mut values, &p.board).unwrap_or(0);
         settings::sanitize(&mut values, &p.board);
+
+        // If the board expects a chip sensor but it's not functional, disable thermal limiting.
+        if !board_m5 && !board_asic && board_has_temp_sensor && !system_has_temp_sensor {
+            if values.max_temp == crate::settings::CHIP_SENSOR_MAX_TEMP {
+                values.max_temp = 0;
+                log.line(0, &format!(
+                    "[cfg] chip temperature sensor not functional, thermal limiting disabled (was {} C)",
+                    crate::settings::CHIP_SENSOR_MAX_TEMP
+                ));
+            }
+        }
+
         let clock = p.clock.clone();
         let (l1, c1) = (log.clone(), clock.clone());
         let miner = Miner::new(values.coin(), clock.clone(), p.storage.clone(), move |s| l1.line(c1.millis(), s));
@@ -127,7 +147,7 @@ impl App {
         );
         let (l4, c4) = (log.clone(), clock.clone());
         let updater = crate::update::Updater::new(move |s| l4.line(c4.millis(), s));
-        Arc::new(App {
+        let app = Arc::new(App {
             updater,
             market: Default::default(),
             block_status: Default::default(),
@@ -158,7 +178,9 @@ impl App {
             ota_busy: AtomicBool::new(false),
             firmware_trial: AtomicBool::new(false),
             rebinding: Mutex::new(RebindingGuard::default()),
-        })
+        });
+
+        app
     }
 
     pub fn log(&self, line: &str) {

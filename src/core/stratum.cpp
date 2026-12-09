@@ -266,9 +266,9 @@ Event Protocol::handleLine(const char *line) {
         if (!configureRequested_) return Event::None;
         uint32_t mask = 0;
         bool rolling = ok && result["version-rolling"].is<bool>() && result["version-rolling"].as<bool>();
-        if (rolling && (!parseHex32(result["version-rolling.mask"], mask) || (mask & ~bm1370::kVersionMask)))
+        if (rolling && (!parseHex32(result["version-rolling.mask"], mask) || (mask & ~coin::versionMaskForCoin(miningCoin_))))
             return invalid("invalid configured version mask");
-        versionMask_ = rolling ? mask : 0;
+        versionMask_ = rolling ? (mask & coin::versionMaskForCoin(miningCoin_)) : 0;
         if (hasJob_) { job_.versionMask = versionMask_; job_.clean = true; return Event::NewJob; }
         return Event::None;
     }

@@ -102,7 +102,7 @@ int main() {
         JsonDocument bchSv2Url;
         assert(!deserializeJson(bchSv2Url, R"({"coin":1,"pool":"stratum2+tcp://bch.example.org:3333/9auqWEzQDVyd2oe1JVGFLMLHZtCo2FFqZwtKA5gd9xbuEu7PH72","addr":"bitcoincash:qpm2qsznhks23z7629mms6s4cwef74vcwvy22gdx6a"})"));
         assert(!settingsError(bchSv2Url.as<JsonObjectConst>()));
-        for (const char *raw : {R"({"coin":6})", R"({"coin":"BCH"})", R"({"coin":1})",
+        for (const char *raw : {R"({"coin":7})", R"({"coin":"BCH"})", R"({"coin":1})",
             R"({"coin":1,"pool":"public-pool.io"})",
             R"({"coin":1,"pool":"bch.example.org","proto":1})",
             R"({"coin":1,"pool":"stratum2+tcp://bch.example.org:3333/badkey"})",
