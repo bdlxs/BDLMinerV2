@@ -594,7 +594,7 @@ check('ASIC settings describe the two-minute thermal pause without ESP32 throttl
   await loaded(f);const help=f.page.locator('[data-key="maxtemp"] .field-help');
   assert.match(await help.textContent(),/Mining pauses at 65 °C.*at least 2 minutes.*5 °C/);
   assert.doesNotMatch(await help.textContent(),/Throttling starts/);
-  await f.page.fill('#k_maxtemp','0');assert.equal(await help.textContent(),'Thermal protection is disabled.');
+  await f.page.fill('#k_maxtemp','0');assert.equal(await help.textContent(),'Thermal protection is disabled — no automatic thermal shutdown.');
 }));
 check('ASIC thermal pause help is translated into French',()=>run({language:'fr',capabilities:{thermal_steps:false}},async f=>{
   await loaded(f);const text=await f.page.locator('[data-key="maxtemp"] .field-help').textContent();
