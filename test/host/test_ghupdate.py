@@ -125,7 +125,7 @@ int main() {
     reset(); manifest={200,"{invalid",false}; api={200,valid,false}; assert(check() && requests.size()==2);
     reset(); manifest={404,"",false}; assert(!check());
     assert(strstr(state.error,"HTTP 404") && strstr(state.error,"HTTP 403"));
-    reset(); manifest.body=R"({"tag_name":"v2.6.7","assets":[]})"; assert(!check());
+    reset(); manifest.body=R"({"tag_name":"v2.6.8","assets":[]})"; assert(!check());
     assert(!state.available && strstr(state.error,"no signed firmware"));
     reset(); manifest.body=R"({"tag_name":"v2.6.5","assets":[]})"; assert(check());
     assert(state.checked && !state.available && !state.error[0]);
