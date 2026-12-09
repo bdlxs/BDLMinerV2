@@ -13,7 +13,7 @@ permissions:
 
 jobs:
   stats-api-prototype:
-    runs-on: self-hosted
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v6
@@ -24,7 +24,7 @@ jobs:
 
   web:
     # Keep browser tests on a known image; ubuntu-latest moved to 26.04.
-    runs-on: self-hosted
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/rust-web
@@ -58,7 +58,7 @@ jobs:
 
   firmware-rs:
     # Rust rewrite of the firmware: portable core and application, host build.
-    runs-on: self-hosted
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@1.99.1
@@ -76,7 +76,7 @@ jobs:
           git diff --exit-code -- firmware-rs/core/tests/fixtures/golden.json
 
   test:
-    runs-on: self-hosted
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -100,7 +100,7 @@ jobs:
       - run: ./test/host/run.sh
 
   build:
-    runs-on: self-hosted
+    runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
@@ -189,7 +189,7 @@ jobs:
 
   assemble:
     needs: build
-    runs-on: self-hosted
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
