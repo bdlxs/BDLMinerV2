@@ -71,7 +71,8 @@ pub fn public_pool_group(host: &str) -> &'static str {
 }
 
 impl Coin {
-    pub const ALL: [Coin; 8] = [Coin::Btc, Coin::Bch, Coin::Bsv, Coin::Xec, Coin::Dgb, Coin::Ppc, Coin::Auto, Coin::Lcc];
+    pub const ALL: [Coin; 8] =
+        [Coin::Btc, Coin::Bch, Coin::Bsv, Coin::Xec, Coin::Dgb, Coin::Ppc, Coin::Auto, Coin::Lcc];
 
     pub fn from_id(id: u32) -> Option<Coin> {
         Self::ALL.get(id as usize).copied()
@@ -83,7 +84,16 @@ impl Coin {
         ["BTC", "BCH", "BSV", "XEC", "DGB", "PPC", "AUTO", "LCC"][self as usize]
     }
     pub fn name(self) -> &'static str {
-        ["Bitcoin", "Bitcoin Cash", "Bitcoin SV", "eCash", "DigiByte", "Peercoin", "AUTO — Universal SHA-256d", "Litecoin Cash"][self as usize]
+        [
+            "Bitcoin",
+            "Bitcoin Cash",
+            "Bitcoin SV",
+            "eCash",
+            "DigiByte",
+            "Peercoin",
+            "AUTO — Universal SHA-256d",
+            "Litecoin Cash",
+        ][self as usize]
     }
     pub fn from_ticker(value: &str) -> Option<Coin> {
         Self::ALL.into_iter().find(|c| c.ticker() == value)
@@ -220,7 +230,7 @@ impl Coin {
             Coin::Lcc => 0x1fffe000 & !0x00ff0000,  // Exclude POW_TYPE bits 16-23
             Coin::Dgb => 0x1fffe000 & !0x00000f00,  // Exclude algorithm bits 8-11
             Coin::Auto => 0x1fffe000 & !0x00ff0f00, // Conservative: exclude both LCC POW_TYPE and DGB algo bits
-            _ => 0x1fffe000,  // BTC, BCH, BSV, XEC, PPC: standard BIP320 bits 13-31
+            _ => 0x1fffe000,                        // BTC, BCH, BSV, XEC, PPC: standard BIP320 bits 13-31
         }
     }
 }

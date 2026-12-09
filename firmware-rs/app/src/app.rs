@@ -124,10 +124,13 @@ impl App {
         if !board_m5 && !board_asic && board_has_temp_sensor && !system_has_temp_sensor {
             if values.max_temp == crate::settings::CHIP_SENSOR_MAX_TEMP {
                 values.max_temp = 0;
-                log.line(0, &format!(
-                    "[cfg] chip temperature sensor not functional, thermal limiting disabled (was {} C)",
-                    crate::settings::CHIP_SENSOR_MAX_TEMP
-                ));
+                log.line(
+                    0,
+                    &format!(
+                        "[cfg] chip temperature sensor not functional, thermal limiting disabled (was {} C)",
+                        crate::settings::CHIP_SENSOR_MAX_TEMP
+                    ),
+                );
             }
         }
 

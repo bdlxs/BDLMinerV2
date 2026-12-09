@@ -560,7 +560,11 @@ impl Protocol {
         slot.job.id = id.to_string();
         slot.job.version = r.number(4);
         let (rolling, branches) = (r.number(1), r.number(1));
-        slot.job.version_mask = if rolling != 0 { Coin::from_id(self.miningCoin as u32).map(|c| c.version_mask()).unwrap_or(0x1fffe000) } else { 0 };
+        slot.job.version_mask = if rolling != 0 {
+            Coin::from_id(self.miningCoin as u32).map(|c| c.version_mask()).unwrap_or(0x1fffe000)
+        } else {
+            0
+        };
         if !r.ok || option > 1 || rolling > 1 || branches > 32 {
             return self.fail("Invalid SV2 job fields");
         }

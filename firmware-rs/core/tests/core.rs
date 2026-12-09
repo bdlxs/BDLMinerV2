@@ -605,7 +605,7 @@ fn version_masks_and_pow_type_preservation() {
         for _ in 0..100 {
             v = increment_mask(v, auto_mask);
             assert_eq!(v & 0x00ff0000, 0); // LCC POW_TYPE preserved
-            assert_eq!(v & 0x00000f00, 0);   // DGB algo bits preserved
+            assert_eq!(v & 0x00000f00, 0); // DGB algo bits preserved
         }
     }
 
@@ -613,11 +613,13 @@ fn version_masks_and_pow_type_preservation() {
     fn increment_mask(value: u32, mask: u32) -> u32 {
         let mut value = value & 0xffffffff;
         let mut mask = mask & 0xffffffff;
-        
+
         let current = value & mask;
         let zeros = (!value) & mask;
-        if zeros == 0 { return value; }
-        
+        if zeros == 0 {
+            return value;
+        }
+
         let lowest_zero = zeros & (zeros.wrapping_neg());
         let new_current = (current | lowest_zero) & lowest_zero.wrapping_neg();
         (value & !mask) | (new_current & mask)
