@@ -134,7 +134,7 @@ pub struct Protocol {
     error: String,
     max_payload: usize,
     max_job_memory: usize,
-    miningCoin: u8,
+    mining_coin: u8,
 }
 
 impl Default for Protocol {
@@ -163,7 +163,7 @@ impl Default for Protocol {
             error: String::new(),
             max_payload: MAX_PAYLOAD,
             max_job_memory: MAX_JOB_MEMORY,
-            miningCoin: 0,
+            mining_coin: 0,
         }
     }
 }
@@ -180,7 +180,7 @@ impl Protocol {
     }
 
     pub fn set_mining_coin(&mut self, coin: u8) {
-        self.miningCoin = coin;
+        self.mining_coin = coin;
     }
 
     pub fn max_payload(&self) -> usize {
@@ -561,7 +561,7 @@ impl Protocol {
         slot.job.version = r.number(4);
         let (rolling, branches) = (r.number(1), r.number(1));
         slot.job.version_mask = if rolling != 0 {
-            Coin::from_id(self.miningCoin as u32).map(|c| c.version_mask()).unwrap_or(0x1fffe000)
+            Coin::from_id(self.mining_coin as u32).map(|c| c.version_mask()).unwrap_or(0x1fffe000)
         } else {
             0
         };
