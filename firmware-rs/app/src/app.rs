@@ -121,17 +121,20 @@ impl App {
         settings::sanitize(&mut values, &p.board);
 
         // If the board expects a chip sensor but it's not functional, disable thermal limiting.
-        if !board_m5 && !board_asic && board_has_temp_sensor && !system_has_temp_sensor {
-            if values.max_temp == crate::settings::CHIP_SENSOR_MAX_TEMP {
-                values.max_temp = 0;
-                log.line(
-                    0,
-                    &format!(
-                        "[cfg] chip temperature sensor not functional, thermal limiting disabled (was {} C)",
-                        crate::settings::CHIP_SENSOR_MAX_TEMP
-                    ),
-                );
-            }
+        if !board_m5
+            && !board_asic
+            && board_has_temp_sensor
+            && !system_has_temp_sensor
+            && values.max_temp == crate::settings::CHIP_SENSOR_MAX_TEMP
+        {
+            values.max_temp = 0;
+            log.line(
+                0,
+                &format!(
+                    "[cfg] chip temperature sensor not functional, thermal limiting disabled (was {} C)",
+                    crate::settings::CHIP_SENSOR_MAX_TEMP
+                ),
+            );
         }
 
         let clock = p.clock.clone();
@@ -150,7 +153,8 @@ impl App {
         );
         let (l4, c4) = (log.clone(), clock.clone());
         let updater = crate::update::Updater::new(move |s| l4.line(c4.millis(), s));
-        let app = Arc::new(App {
+
+        Arc::new(App {
             updater,
             market: Default::default(),
             block_status: Default::default(),
@@ -181,9 +185,7 @@ impl App {
             ota_busy: AtomicBool::new(false),
             firmware_trial: AtomicBool::new(false),
             rebinding: Mutex::new(RebindingGuard::default()),
-        });
-
-        app
+        })
     }
 
     pub fn log(&self, line: &str) {

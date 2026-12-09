@@ -611,9 +611,6 @@ fn version_masks_and_pow_type_preservation() {
 
     // Increment function copied from bm1397.cpp for testing
     fn increment_mask(value: u32, mask: u32) -> u32 {
-        let mut value = value & 0xffffffff;
-        let mut mask = mask & 0xffffffff;
-
         let current = value & mask;
         let zeros = (!value) & mask;
         if zeros == 0 {
