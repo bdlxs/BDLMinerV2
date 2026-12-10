@@ -3,7 +3,7 @@ description: Compile the native packager and browser WebAssembly from Rust.
 runs:
   using: composite
   steps:
-    - uses: dtolnay/rust-toolchain@1.99.1
+    - uses: https://github.com/dtolnay/rust-toolchain@1.99.1
       with:
         targets: wasm32-unknown-unknown
         components: rustfmt, clippy
