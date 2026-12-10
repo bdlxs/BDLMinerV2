@@ -145,8 +145,12 @@ jobs:
       - name: Fix PlatformIO Core in pioarduino penv
         run: |
           if [ -x ~/.platformio/penv/bin/python ]; then
-            ~/.platformio/penv/bin/python -m pip install --force-reinstall --no-deps platformio==6.2.0
-            ~/.platformio/penv/bin/pio --version
+            if ~/.platformio/penv/bin/python -m pip install --force-reinstall --no-deps platformio==6.2.0; then
+              ~/.platformio/penv/bin/pio --version
+            else
+              echo "::warning::penv restored from cache is unusable, removing it"
+              rm -rf ~/.platformio/penv
+            fi
           fi
       # pioarduino hybrid compile: the first run rebuilds ESP-IDF
       - name: Rebuild ESP-IDF for this board (custom_sdkconfig)
