@@ -85,7 +85,7 @@ async function main(){
   assert.equal(await page.locator('#gallery .gallery-card').count(),0);
   assert.equal(await page.locator('#gallery a[href*="community_setup.yml"]').count(),1);
   await page.locator('#nav-support').click();await page.waitForURL(url+'/support.html');
-  assert.equal(await page.locator('#support a[href="https://github.com/sponsors/bdlglua"]').count(),1);
+  assert.equal(await page.locator('#support a[href="https://ko-fi.com/bdlminer"]').count(),1);
   await page.locator('#lang').click();assert.equal(await page.locator('#nav-support').textContent(),'Soutenir');
   assert.match(await page.locator('#support').textContent(),/Cartes de test/);
   await page.locator('#site-links a[href="flash.html"]').click();await page.waitForURL(url+'/flash.html');
