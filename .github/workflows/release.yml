@@ -177,18 +177,3 @@ jobs:
       # takes it from Settings > Pages; the file records it with the site.
       - name: Custom domain
         run: echo miner.bdl-pool.com > dist/CNAME
-      - uses: actions/upload-pages-artifact@v5
-        with:
-          path: dist
-  pages:
-    needs: installer
-    runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
-    steps:
-      - uses: actions/deploy-pages@v5
-        id: deploy
