@@ -130,7 +130,7 @@ jobs:
             flash: 4mb
     steps:
       - uses: actions/checkout@v7
-      - uses: esp-rs/xtensa-toolchain@ec6d36527049a7f4fb2cb0c1a644668c1bb8a2a4 # v1.7.0
+      - uses: https://github.com/esp-rs/xtensa-toolchain@ec6d36527049a7f4fb2cb0c1a644668c1bb8a2a4 # v1.7.0
         # espup asks GitHub's API for the toolchain release: unauthenticated,
         # a dozen parallel jobs ran out of the hourly rate limit.
         env:
@@ -326,15 +326,11 @@ jobs:
           (cd dist && sha256sum *.bin > SHA256SUMS.txt && cat SHA256SUMS.txt)
           notes="docs/releases/rust-v$VERSION.md"
           if [ -f "$notes" ]; then echo "NOTES=$notes" >> "$GITHUB_ENV"; fi
-      - uses: softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64 # v3.0.3
-        with:
-          name: BDLMinerV3-rust-v${{ env.VERSION }}
-          tag_name: rust-v${{ env.VERSION }}
-          target_commitish: ${{ github.sha }}
-          prerelease: true
-          make_latest: false
-          body_path: ${{ env.NOTES }}
-          files: dist/*
+      - name: Publish release
+        env:
+          FORGEJO_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+        run: |
+          python3 tools/forgejo_release.py --tag "rust-v${VERSION}" --name "BDLMinerV3-rust-v${VERSION}" --commit "${{ github.sha }}" --body-file "${NOTES:-}" --prerelease dist/*
       # A release made with the workflow's token starts no other workflow by
       # itself: the site, which offers the newest Rust beta under rust/, is
       # rebuilt from main explicitly.
