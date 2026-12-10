@@ -548,7 +548,7 @@ fn validate_manifest(
         ));
     }
     let base = format!(
-        "https://github.com/{repository}/releases/download/{}/",
+        "https://commons.fjord.host/{repository}/releases/download/{}/",
         encoded(tag)
     );
     let old = format!(
@@ -583,27 +583,61 @@ fn download_rust(repository: &str, tag: &str, folder: &Path) -> io::Result<()> {
         .ok_or_else(|| invalid("Not a Rust release"))?;
     prepare_rust(folder, version)
 }
-fn gh_download(repository: &str, tag: &str, folder: &Path, patterns: &[&str]) -> io::Result<()> {
-    let transient_error = regex::Regex::new(r"\bHTTP 5\d\d\b").unwrap();
+const FORGE: &str = "https://commons.fjord.host";
+fn forge_get(url: &str) -> io::Result<Vec<u8>> {
     for attempt in 0..4 {
-        let mut command = Command::new("gh");
-        command
-            .args(["release", "download", tag, "--repo", repository, "--dir"])
-            .arg(folder);
-        for pattern in patterns {
-            command.args(["--pattern", pattern]);
-        }
-        let result = command.arg("--clobber").output()?;
+        let result = Command::new("curl")
+            .args(["-fsSL", "--proto", "=https", "--max-time", "60", url])
+            .output()?;
         if result.status.success() {
-            return Ok(());
+            return Ok(result.stdout);
         }
-        let transient = transient_error.is_match(&String::from_utf8_lossy(&result.stderr));
-        if !transient || attempt == 3 {
-            return Err(invalid("GitHub release asset download failed"));
+        let stderr = String::from_utf8_lossy(&result.stderr);
+        if stderr.contains("error: 4") || attempt == 3 {
+            break;
         }
         std::thread::sleep(Duration::from_secs(1 << attempt));
     }
-    unreachable!()
+    Err(invalid("Forgejo request failed"))
+}
+fn glob_match(pattern: &str, name: &str) -> bool {
+    let re = format!("^{}$", regex::escape(pattern).replace(r"\*", ".*"));
+    regex::Regex::new(&re)
+        .map(|r| r.is_match(name))
+        .unwrap_or(false)
+}
+fn gh_download(repository: &str, tag: &str, folder: &Path, patterns: &[&str]) -> io::Result<()> {
+    let url = format!(
+        "{FORGE}/api/v1/repos/{repository}/releases/tags/{}",
+        encoded(tag)
+    );
+    let release: Value = serde_json::from_slice(&forge_get(&url)?).map_err(invalid_json)?;
+    let mut found = false;
+    for asset in release["assets"]
+        .as_array()
+        .ok_or_else(|| invalid("Release has no assets"))?
+    {
+        let name = asset["name"].as_str().unwrap_or_default();
+        if name.is_empty()
+            || name.contains('/')
+            || name.contains("..")
+            || !patterns.iter().any(|p| glob_match(p, name))
+        {
+            continue;
+        }
+        let link = format!(
+            "{FORGE}/{repository}/releases/download/{}/{}",
+            encoded(tag),
+            encoded(name)
+        );
+        fs::write(folder.join(name), forge_get(&link)?)?;
+        found = true;
+    }
+    if found {
+        Ok(())
+    } else {
+        Err(invalid("No matching release assets"))
+    }
 }
 pub fn channels(repository: &str, output: &Path) -> io::Result<()> {
     if !regex::Regex::new(r"^[\w.-]+/[\w.-]+$")
@@ -612,25 +646,18 @@ pub fn channels(repository: &str, output: &Path) -> io::Result<()> {
     {
         return Err(invalid("Use owner/repository"));
     }
-    let listing = Command::new("gh")
-        .args([
-            "api",
-            "--paginate",
-            &format!("repos/{repository}/releases?per_page=100"),
-            "--jq",
-            ".[] | {tag_name,draft,prerelease,published_at}",
-        ])
-        .output()?;
-    if !listing.status.success() {
-        return Err(invalid("Unable to list published releases"));
+    let mut releases: Vec<Value> = Vec::new();
+    for page in 1..=20 {
+        let url = format!("{FORGE}/api/v1/repos/{repository}/releases?limit=50&page={page}");
+        let batch: Vec<Value> = serde_json::from_slice(&forge_get(&url)?).map_err(invalid_json)?;
+        if batch.is_empty() {
+            break;
+        }
+        releases.extend(batch.iter().map(|r| {
+            json!({"tag_name": r["tag_name"], "draft": r["draft"],
+                   "prerelease": r["prerelease"], "published_at": r["published_at"]})
+        }));
     }
-    let releases = String::from_utf8(listing.stdout)
-        .map_err(|_| invalid("Invalid release listing"))?
-        .lines()
-        .filter(|s| !s.trim().is_empty())
-        .map(serde_json::from_str::<Value>)
-        .collect::<Result<Vec<_>, _>>()
-        .map_err(invalid_json)?;
     assemble_channels(&releases, repository, output, download, download_rust)
 }
 fn assemble_channels(
@@ -677,7 +704,7 @@ fn assemble_channels(
         validate_manifest(&manifest, repository, tag, &boards)?;
         for asset in manifest["assets"].as_array_mut().unwrap() {
             asset["browser_download_url"] = format!(
-                "https://github.com/{repository}/releases/download/{}/{}",
+                "https://commons.fjord.host/{repository}/releases/download/{}/{}",
                 encoded(tag),
                 asset["name"].as_str().unwrap()
             )
@@ -901,7 +928,13 @@ fn write_summary(output: &Path, value: &Value) -> io::Result<()> {
 mod tests {
     use super::*;
     fn manifest(repository: &str, tag: &str) -> Value {
-        json!({"tag_name":tag,"assets":[{"name":"m5stickc-plus2-firmware.bin","browser_download_url":format!("https://github.com/{repository}/releases/download/{tag}/m5stickc-plus2-firmware.bin")},{"name":"m5stickc-plus2-firmware.bin.sig","browser_download_url":format!("https://github.com/{repository}/releases/download/{tag}/m5stickc-plus2-firmware.bin.sig")}]})
+        json!({"tag_name":tag,"assets":[{"name":"m5stickc-plus2-firmware.bin","browser_download_url":format!("https://commons.fjord.host/{repository}/releases/download/{tag}/m5stickc-plus2-firmware.bin")},{"name":"m5stickc-plus2-firmware.bin.sig","browser_download_url":format!("https://commons.fjord.host/{repository}/releases/download/{tag}/m5stickc-plus2-firmware.bin.sig")}]})
+    }
+    fn legacy(repository: &str, tag: &str) -> Value {
+        let text = manifest(repository, tag)
+            .to_string()
+            .replace("https://commons.fjord.host/", "https://github.com/");
+        serde_json::from_str(&text).unwrap()
     }
     fn fixture(tag: &str, directory: &Path, repository: &str) -> io::Result<()> {
         json_file(
@@ -1008,7 +1041,7 @@ mod tests {
     fn repository_rename_alias_is_exact_and_only_for_archived_releases() {
         let boards = json!({"m5stickc-plus2":"esp32"});
         assert!(validate_manifest(
-            &manifest("bdlglua/BDLMinerV1", "v2.0.0"),
+            &legacy("bdlglua/BDLMinerV1", "v2.0.0"),
             "bdlglua/BDLMinerV2",
             "v2.0.0",
             &boards
@@ -1019,10 +1052,10 @@ mod tests {
             ("someone/BDLMinerV1", "bdlglua/BDLMinerV2", "v2.0.0"),
             ("bdlglua/BDLMinerV1", "someone/BDLMinerV2", "v2.0.0"),
         ] {
-            assert!(validate_manifest(&manifest(from, tag), to, tag, &boards).is_err());
+            assert!(validate_manifest(&legacy(from, tag), to, tag, &boards).is_err());
         }
         for suffix in ["?redirect=elsewhere", "/other"] {
-            let mut m = manifest("bdlglua/BDLMinerV1", "v2.0.0");
+            let mut m = legacy("bdlglua/BDLMinerV1", "v2.0.0");
             m["assets"][0]["browser_download_url"] = format!(
                 "{}{suffix}",
                 m["assets"][0]["browser_download_url"].as_str().unwrap()
@@ -1035,7 +1068,10 @@ mod tests {
             &[json!({"tag_name":"v2.0.0"})],
             "bdlglua/BDLMinerV2",
             &temp.path().join("site"),
-            |_, tag, dir| fixture(tag, dir, "bdlglua/BDLMinerV1"),
+            |_, tag, dir| {
+                fixture(tag, dir, "bdlglua/BDLMinerV1")?;
+                json_file(&dir.join("update.json"), &legacy("bdlglua/BDLMinerV1", tag))
+            },
             |_, _, _| Err(invalid("no Rust release in this test")),
         )
         .unwrap();
