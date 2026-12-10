@@ -108,8 +108,9 @@ jobs:
       - name: Native SV2 crypto test dependency
         run: |
           if ! python3 -c 'import ctypes.util; assert ctypes.util.find_library("sodium")'; then
-            sudo apt-get update
-            sudo apt-get install -y libsodium23
+            SUDO=$(command -v sudo || true)
+            $SUDO apt-get update
+            $SUDO apt-get install -y libsodium23
           fi
       - run: ./test/host/run.sh
 
