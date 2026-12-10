@@ -164,7 +164,7 @@ jobs:
           fi
       - name: Build and package USB images from a clean checkout
         run: python3 tools/make_release.py --unsigned "${{ matrix.env }}"
-      - uses: actions/upload-artifact@v7
+      - uses: https://code.forgejo.org/forgejo/upload-artifact@v4
         with:
           name: unsigned-ci-${{ matrix.env }}
           path: release/
@@ -180,7 +180,7 @@ jobs:
 
       - name: Experimental Gamma 601 USB build
         if: matrix.env == 'bitaxe-gamma-601'
-        uses: actions/upload-artifact@v7
+        uses: https://code.forgejo.org/forgejo/upload-artifact@v4
         with:
           name: bitaxe-gamma-601-experimental-${{ github.sha }}
           retention-days: 14
@@ -193,7 +193,7 @@ jobs:
 
       - name: M5StickC Plus2 dashboard test build
         if: matrix.env == 'm5stickc-plus2'
-        uses: actions/upload-artifact@v7
+        uses: https://code.forgejo.org/forgejo/upload-artifact@v4
         with:
           name: m5stickc-plus2-dashboard-test-${{ github.sha }}
           retention-days: 14
@@ -215,7 +215,7 @@ jobs:
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           "$HOME/.local/bin/uv" venv --seed --python 3.12 "$HOME/venv"
           echo "$HOME/venv/bin" >> "$GITHUB_PATH"
-      - uses: actions/download-artifact@v8
+      - uses: https://code.forgejo.org/forgejo/download-artifact@v4
         with:
           pattern: unsigned-ci-*
           path: build-inputs
@@ -223,13 +223,13 @@ jobs:
         run: python3 tools/assemble_release.py --inputs build-inputs --unsigned
       - name: Prepare the offline Linux test kit
         run: python3 tools/make_beta_bundle.py
-      - uses: actions/upload-artifact@v7
+      - uses: https://code.forgejo.org/forgejo/upload-artifact@v4
         with:
           name: v2-linux-test-kit
           path: .pio/v2-test-kit/
           if-no-files-found: error
           retention-days: 14
-      - uses: actions/upload-artifact@v7
+      - uses: https://code.forgejo.org/forgejo/upload-artifact@v4
         with:
           name: verified-unsigned-v2-preview
           path: release/
