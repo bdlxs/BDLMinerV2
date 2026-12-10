@@ -48,7 +48,7 @@ CONFIG_COMPILER_OPTIMIZATION_ASSERTIONS_SILENT=y
 CONFIG_NEWLIB_NANO_FORMAT=y
 CONFIG_ESP_ERR_TO_NAME_LOOKUP=n
 CONFIG_LOG_DEFAULT_LEVEL_WARN=y
-CONFIG_MBEDTLS_CERTIFICATE_BUNDLE_DEFAULT_CMN=y
+CONFIG_MBEDTLS_CERTIFICATE_BUNDLE_DEFAULT_FULL=y
 # TLS memory: buffers allocated as records need them and freed after the
 # handshake (certificates, configuration), 4 KB outgoing records. A boot
 # with the HTTPS services (updates, market data, notifications...) ran an
