@@ -42,3 +42,6 @@ firmware-rs/esp/.embuild/
 bdlminer-data/
 /build*.log
 /cyd-flip*
+.runner
+.env
+config.yml
