@@ -154,7 +154,7 @@ async function main(){
    await page.locator('[data-board-env="lilygo-t-display-s3"]').click();await page.waitForURL(base+'/flash.html?board=lilygo-t-display-s3');
    assert.equal(await page.locator('#board').inputValue(),'lilygo-t-display-s3');
    const channelVersion=prefix.endsWith('/beta')?'2.0.2-beta.1':'2.0.1';
-   assert.equal(await page.locator('[data-t="firmwareRelease"]').getAttribute('href'),'https://github.com/bdlglua/BDLMinerV2/releases/tag/v'+channelVersion);
+   assert.equal(await page.locator('[data-t="firmwareRelease"]').getAttribute('href'),'https://commons.fjord.host/chauvecrane2/BDLMinerV2/releases/tag/v'+channelVersion);
    assert.equal(await page.locator('[data-t="firmwareRelease"]').textContent(),'Firmware '+channelVersion);
    await page.goto(base+'/#demo');await page.waitForURL(base+'/demo.html');await page.frameLocator('#demo-frame').locator('#m .hero').waitFor();
    assert.ok(page.frames().some(frame=>frame.url().startsWith(base+'/demo/miner/')));
