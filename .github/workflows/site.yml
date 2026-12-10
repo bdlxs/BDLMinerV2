@@ -41,3 +41,9 @@ jobs:
       # takes it from Settings > Pages; the file records it with the site.
       - name: Custom domain
         run: echo miner.bdl-pool.com > dist/CNAME
+      - name: Deploy to Fjord Pages
+        uses: https://rasterhub.com/rasterstate/pages-deploy-action@v1
+        with:
+          site-id: ${{ vars.FJORD_PAGES_SITE_ID }}
+          deploy-token: ${{ secrets.FJORD_PAGES_DEPLOY_TOKEN }}
+          output-dir: dist
