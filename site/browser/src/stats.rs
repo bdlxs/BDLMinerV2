@@ -12,8 +12,6 @@ use wasm_bindgen::{closure::Closure, JsCast};
 use wasm_bindgen_futures::future_to_promise;
 const API: &str =
     "https://cqbvuzubjkxfsztzfzso.supabase.co/functions/v1/bdl-public-stats/api/summary";
-const SNAPSHOT: &str =
-    "https://raw.githubusercontent.com/bdlglua/BDLMinerV2/public-stats/summary.json";
 thread_local! {static STATE:RefCell<State>=RefCell::new(State::default());}
 #[derive(Default)]
 struct State {
@@ -874,26 +872,6 @@ pub fn init() {
         }
     });
     if active() {
-        let seed = future_to_promise(async {
-            if endpoint() == API {
-                if let Ok(data) = fetch(SNAPSHOT, 5000).await {
-                    with(|s| {
-                        let age = now() - data["at"].as_f64().unwrap_or(0.0);
-                        if s.fetched == 0.0
-                            && s.summary.is_none()
-                            && valid(&data)
-                            && (-60000.0..=1800000.0).contains(&age)
-                        {
-                            save(&data);
-                            s.summary = Some(data);
-                            render(s);
-                        }
-                    });
-                }
-            }
-            Ok(wasm_bindgen::JsValue::UNDEFINED)
-        });
-        set(&js_sys::global(), "BDL_PUBLIC_STATS_SEED", &seed);
         run(async {
             refresh().await;
         });
