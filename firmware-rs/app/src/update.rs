@@ -575,8 +575,10 @@ impl Updater {
     /// the download counts read "miner-days" per version and board. Nothing
     /// about the miner is sent.
     fn ping(&self, app: &App, http: &dyn HttpClient) {
-        let url =
-            format!("https://commons.fjord.host/{GITHUB_REPO}/releases/download/rust-v{FW_VERSION}/ping-{}.txt", app.board.env);
+        let url = format!(
+            "https://commons.fjord.host/{GITHUB_REPO}/releases/download/rust-v{FW_VERSION}/ping-{}.txt",
+            app.board.env
+        );
         let result = get_body(http, &url, &[("User-Agent", transport_agent())], 64);
         (self.log)(&match result {
             Ok((200, _)) => "[update] usage count: counted".into(),
