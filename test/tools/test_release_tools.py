@@ -118,7 +118,7 @@ class ReleaseToolsTests(unittest.TestCase):
             for name in ("alpha-firmware.bin", "alpha-firmware.bin.sig", "alpha-factory.bin",
                          "beta-firmware.bin", "orphan-firmware.bin.sig"):
                 (out / name).write_bytes(b"test")
-            with patch.dict(make_release.os.environ, {"BDL_RELEASE_REPOSITORY": "bdlglua/BDLMinerV2"}):
+            with patch.dict(make_release.os.environ, {"GITHUB_REPOSITORY": "bdlglua/BDLMinerV2"}):
                 make_release.write_update_manifest(temp, "1.0.11")
             manifest = json.loads((out / "update.json").read_text())
             self.assertEqual(manifest["tag_name"], "v1.0.11")
