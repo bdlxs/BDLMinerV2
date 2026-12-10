@@ -158,7 +158,7 @@ function render(data){
   if(type==='secret'){const show=document.createElement('button');show.type='button';show.className='secondary secret-toggle';show.textContent=t('Show');show.setAttribute('aria-label',t('Show')+' '+l.textContent);show.onclick=()=>{const visible=i.type==='password';i.type=visible?'text':'password';show.textContent=t(visible?'Hide':'Show');show.setAttribute('aria-label',t(visible?'Hide':'Show')+' '+l.textContent)};control.appendChild(show)}
   if(k==='pool')row.appendChild(help(t('Choose the user agent below. Each pool has its own protocol and authority key.')));
   if(k==='coin'){
-   const guide=document.createElement('a');guide.href='https://github.com/bdlglua/BDLMinerV2/blob/main/docs/mining-coins.md';guide.target='_blank';guide.rel='noopener noreferrer';guide.textContent=t('SHA-256d coin setup guide');
+   const guide=document.createElement('a');guide.href='https://commons.fjord.host/chauvecrane2/BDLMinerV2/src/branch/main/docs/mining-coins.md';guide.target='_blank';guide.rel='noopener noreferrer';guide.textContent=t('SHA-256d coin setup guide');
    const note=help('');note.appendChild(guide);row.appendChild(note);
   }
   if(k==='proto'||k==='proto2')row.appendChild(help(t('Stratum V2 needs the pool\'s V2 port and authority key. It does not change share difficulty.')));

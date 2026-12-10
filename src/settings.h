@@ -34,7 +34,7 @@ inline bool legacyManualAgent(const char *agent) {
 #define DEFAULT_NTFY_SERVER "ntfy.sh"
 // Firmware updates come from the releases of this GitHub repository.
 #ifndef GITHUB_REPO
-#define GITHUB_REPO "bdlglua/BDLMinerV2"
+#define GITHUB_REPO "chauvecrane2/BDLMinerV2"
 #endif
 #define HOUR_OFF 255  // nightFrom / nightTo: no night mode
 

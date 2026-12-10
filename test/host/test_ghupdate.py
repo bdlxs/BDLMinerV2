@@ -27,7 +27,7 @@ using std::min;
 #include "ota.h"
 #define FW_VERSION "2.6.5"
 #define FW_ENV "test"
-#define GITHUB_REPO "bdlglua/BDLMinerV2"
+#define GITHUB_REPO "chauvecrane2/BDLMinerV2"
 #define portENTER_CRITICAL(x) ((void)0)
 #define portEXIT_CRITICAL(x) ((void)0)
 using portMUX_TYPE = int;
@@ -174,7 +174,7 @@ int main() {
     reset(); manifest.body=R"({"tag_name":"v2.6.6-beta.1","assets":[{"name":"test-firmware.bin","browser_download_url":"firmware"},{"name":"test-firmware.bin.sig","browser_download_url":"signature"}]})";
     assert(!check() && !state.available && strstr(state.error,"beta channel"));
     settings.updateChannel=1; assert(check() && state.available);
-    assert(requests.back()=="https://bdlglua.github.io/BDLMinerV2/updates/beta.json");
+    assert(requests.back()=="https://commons.fjord.host/chauvecrane2/BDLMinerV2/releases/download/beta/beta.json");
     manifest.code=404; requests.clear(); assert(!check() && requests.size()==1);
     assert(strstr(state.error,"beta channel unavailable"));
     manifest={200,valid,false}; nowMs=0; ghUpdatePoll(); // synchronize scheduler channel
@@ -182,7 +182,7 @@ int main() {
     assert(!installRequested && !retryInstall && !state.available && firmwareUrl.empty());
     reset(); assert(checkRustMigration());
     assert(rustMigration.checked && rustMigration.available && !strcmp(rustMigration.version,"3.0.0-beta.1"));
-    assert(rustFirmwareUrl=="https://github.com/bdlglua/BDLMinerV2/releases/download/rust-v3.0.0-beta.1/test-rust-firmware.bin");
+    assert(rustFirmwareUrl=="https://commons.fjord.host/chauvecrane2/BDLMinerV2/releases/download/rust-v3.0.0-beta.1/test-rust-firmware.bin");
     reset(); nextPartition.size=1000; assert(checkRustMigration());
     assert(!rustMigration.available && strstr(rustMigration.error,"no fitting signed Rust image"));
     reset(); rustReleases={503,"",false}; assert(!checkRustMigration());

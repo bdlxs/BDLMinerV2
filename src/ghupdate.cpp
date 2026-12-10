@@ -185,11 +185,11 @@ bool check() {
     if(channel){
         const char *repo=GITHUB_REPO,*slash=strchr(repo,'/');char url[240];
         if(!slash){setError("invalid update repository");return false;}
-        snprintf(url,sizeof(url),"https://%.*s.github.io/%s/updates/beta.json",int(slash-repo),repo,slash+1);
+        snprintf(url,sizeof(url),"https://commons.fjord.host/%s/releases/download/beta/beta.json",repo);
         if(!fetchRelease(url,doc,manifestError)){setError("beta channel unavailable: %s",manifestError.c_str());return false;}
-    }else if (!fetchRelease("https://github.com/" GITHUB_REPO "/releases/latest/download/update.json", doc, manifestError)) {
+    }else if (!fetchRelease("https://commons.fjord.host/" GITHUB_REPO "/releases/download/latest/update.json", doc, manifestError)) {
         doc.clear();
-        if (!fetchRelease("https://api.github.com/repos/" GITHUB_REPO "/releases/latest", doc, apiError)) {
+        if (!fetchRelease("https://commons.fjord.host/api/v1/repos/" GITHUB_REPO "/releases/latest", doc, apiError)) {
             setError("release unavailable: %s", ("manifest " + manifestError + "; API " + apiError).c_str());
             return false;
         }
@@ -240,7 +240,7 @@ bool checkRustMigration() {
     WiFiClientSecure tls;
     HTTPClient http;
     int code = 0;
-    const String url = "https://api.github.com/repos/" GITHUB_REPO "/releases?per_page=20";
+    const String url = "https://commons.fjord.host/api/v1/repos/" GITHUB_REPO "/releases?per_page=20";
     if (!httpsGet(url, tls, http, &code)) {
         setErrorFor(rustMigration, "Rust releases unavailable: HTTP %s", String(code).c_str());
         return false;
@@ -295,7 +295,7 @@ bool checkRustMigration() {
     portEXIT_CRITICAL(&stateMux);
 
     if (bestVersion[0]) {
-        const String base = "https://github.com/" GITHUB_REPO "/releases/download/rust-v" + String(bestVersion) + "/";
+        const String base = "https://commons.fjord.host/" GITHUB_REPO "/releases/download/rust-v" + String(bestVersion) + "/";
         rustFirmwareUrl = base + FW_ENV "-rust-firmware.bin";
         rustSignatureUrl = rustFirmwareUrl + ".sig";
         logf("[update] signed Rust %s is available for " FW_ENV "\n", bestVersion);
@@ -467,7 +467,7 @@ void ping() {
     WiFiClientSecure tls;
     HTTPClient http;
     int code = 0;
-    bool ok = httpsGet("https://github.com/" GITHUB_REPO "/releases/download/v" FW_VERSION "/ping-" FW_ENV ".txt",
+    bool ok = httpsGet("https://commons.fjord.host/" GITHUB_REPO "/releases/download/v" FW_VERSION "/ping-" FW_ENV ".txt",
                        tls, http, &code);
     http.end();
     logf("[update] usage count: %s\n", ok ? "counted" : String("HTTP " + String(code)).c_str());

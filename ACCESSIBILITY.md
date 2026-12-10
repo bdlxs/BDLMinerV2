@@ -37,6 +37,6 @@ zoom, in English and French.
 ## Reporting a barrier
 
 If something gets in your way, please open an
-[issue](https://github.com/bdlglua/BDLMinerV2/issues/new/choose) and add the
+[issue](https://commons.fjord.host/chauvecrane2/BDLMinerV2/issues/new) and add the
 *accessibility* label if you can: say which page, which browser and assistive
 technology, and what happened. Accessibility problems are treated as bugs.

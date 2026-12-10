@@ -109,6 +109,7 @@ def flash_layout(env):
     size = re.search(r"'--flash[_-]size',\s*'([^']+)'", dump).group(1)
     extra = re.search(r"'FLASH_EXTRA_IMAGES': \[(.*?)\]", dump, re.S).group(1)
     images = re.findall(r"\(\s*'(0x[0-9a-fA-F]+)',\s*'([^']+)'\)", extra)
+    images = [(o, p.replace("$BUILD_DIR", os.path.join(ROOT, ".pio", "build", env))) for o, p in images]
     # pioarduino leaves ESP32_APP_OFFSET unset (None): the first app partition
     # of every table in partitions/ starts at 0x10000.
     offset = re.search(r"'ESP32_APP_OFFSET': '([^']*)'", dump)
@@ -165,8 +166,8 @@ def write_checksums(out):
 
 def write_update_manifest(out, release_version):
     """Small discovery document, with the same asset fields as the releases API."""
-    repository = os.environ.get("GITHUB_REPOSITORY", "bdlglua/BDLMinerV2")
-    base = f"https://github.com/{repository}/releases/download/v{quote(release_version, safe='')}/"
+    repository = os.environ.get("GITHUB_REPOSITORY", "chauvecrane2/BDLMinerV2")
+    base = f"https://commons.fjord.host/{repository}/releases/download/v{quote(release_version, safe='')}/"
     assets = []
     for name in sorted(os.listdir(out)):
         if name.endswith("-firmware.bin") and os.path.isfile(os.path.join(out, name + ".sig")):

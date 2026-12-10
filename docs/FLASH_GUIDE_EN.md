@@ -238,9 +238,9 @@ espflash flash --port /dev/ttyUSB0 --partition-table partitions/rust_4MB_ota.csv
 
 ## 10. Support
 
-- **Issues**: https://github.com/bdlglua/BDLMinerV2/issues
+- **Issues**: https://commons.fjord.host/chauvecrane2/BDLMinerV2/issues
 - **Documentation**: https://github.com/bdlglua/BDLMinerV2/docs
-- **Releases**: https://github.com/bdlglua/BDLMinerV2/releases
+- **Releases**: https://commons.fjord.host/chauvecrane2/BDLMinerV2/releases
 - **Remote dashboard**: https://miner.bdl-pool.com/remote.html
 
 ---

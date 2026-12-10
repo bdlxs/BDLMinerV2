@@ -324,7 +324,7 @@
         "Le Gamma chauffe ou ne démarre pas le minage.",
         "La cible prise en charge est le Gamma révision 601. Conserve sa ventilation active et une alimentation régulée 5 V sur jack d’au moins 4 A. L’USB seul ne suffit pas. Lis le défaut affiché dans le dashboard et le guide matériel avant de changer les réglages ; ne désactive pas les protections pour forcer le minage."
       ],
-      "url": "https://github.com/bdlglua/BDLMinerV2/blob/main/docs/hardware/bitaxe-gamma-601.md"
+      "url": "https://commons.fjord.host/chauvecrane2/BDLMinerV2/src/branch/main/docs/hardware/bitaxe-gamma-601.md"
     },
     {
       "en": [

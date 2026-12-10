@@ -1,9 +1,9 @@
 # BDLMiner V2
 
 [![Install BDLMinerV2](https://img.shields.io/badge/INSTALL-BDLMinerV2-f7931a?style=for-the-badge&logo=espressif&logoColor=white)](https://miner.bdl-pool.com/flash.html)
-[![Stable v2.6.8](https://img.shields.io/badge/STABLE-v2.6.8-2ea44f?style=for-the-badge)](https://github.com/bdlglua/BDLMinerV2/releases/tag/v2.6.8)
+[![Stable v2.6.8](https://img.shields.io/badge/STABLE-v2.6.8-2ea44f?style=for-the-badge)](https://commons.fjord.host/chauvecrane2/BDLMinerV2/releases/tag/v2.6.8)
 
-**[Install in your browser (Chrome / Edge)](https://miner.bdl-pool.com/flash.html)** · **[Stable v2.6.8 release](https://github.com/bdlglua/BDLMinerV2/releases/tag/v2.6.8)** · [Installation guide](docs/guide.md#install-a-release-no-build-tools)
+**[Install in your browser (Chrome / Edge)](https://miner.bdl-pool.com/flash.html)** · **[Stable v2.6.8 release](https://commons.fjord.host/chauvecrane2/BDLMinerV2/releases/tag/v2.6.8)** · [Installation guide](docs/guide.md#install-a-release-no-build-tools)
 
 Solo SHA-256d mining firmware for ESP32 boards and experimental ASIC boards,
 with a local dashboard and a Linux/Raspberry Pi fleet hub.
@@ -12,7 +12,7 @@ with a local dashboard and a Linux/Raspberry Pi fleet hub.
 [Website](https://miner.bdl-pool.com/) ·
 [Interactive demos](https://miner.bdl-pool.com/demo.html) ·
 [Statistics](https://miner.bdl-pool.com/stats.html) ·
-**[Stable v2.6.8](https://github.com/bdlglua/BDLMinerV2/releases/tag/v2.6.8)**
+**[Stable v2.6.8](https://commons.fjord.host/chauvecrane2/BDLMinerV2/releases/tag/v2.6.8)**
 
 Mine **BTC, BCH, BSV, eCash (XEC), DigiByte SHA-256d (DGB) or Peercoin (PPC, PoW)** with a matching
 pool and payout address or account. BTC supports Stratum V1 and native Stratum V2.
@@ -106,7 +106,7 @@ Solo mining is educational: a payout requires finding a valid block.
 - [My miners remotely](https://miner.bdl-pool.com/remote.html) · [Setup](docs/remote-access.md) / [Français](docs/remote-access.fr.md)
 - [Troubleshooting FAQ](https://miner.bdl-pool.com/faq.html) · [Shares explained](docs/guide.md#pool-shares-and-local-records)
 - [Coin and pool setup](docs/mining-coins.md)
-- [Stable v2.6.8 release notes](docs/releases/v2.6.8.md) / [Français](docs/releases/v2.6.8.fr.md) · [All releases](https://github.com/bdlglua/BDLMinerV2/releases)
+- [Stable v2.6.8 release notes](docs/releases/v2.6.8.md) / [Français](docs/releases/v2.6.8.fr.md) · [All releases](https://commons.fjord.host/chauvecrane2/BDLMinerV2/releases)
 - [Build from source](docs/development.md) · [Contribute](CONTRIBUTING.md) · [Security](SECURITY.md)
 
 ### Pools for ESP32
@@ -146,7 +146,7 @@ connections are separate and are unchanged by this migration.
 ## Community and license
 
 [Discord](https://discord.gg/S8kSgD6Xe9) ·
-[Report a bug](https://github.com/bdlglua/BDLMinerV2/issues/new/choose) ·
+[Report a bug](https://commons.fjord.host/chauvecrane2/BDLMinerV2/issues/new) ·
 [Support BDLMiner](https://github.com/sponsors/bdlglua)
 
 Free software under the **[GNU GPL v3.0](LICENSE)**.

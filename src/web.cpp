@@ -474,7 +474,7 @@ void buildStats(JsonDocument &j, bool history, bool owner = true) {
     up["progress"] = gu.progress;
     up["retry_in_s"] = gu.retrySeconds;
     up["supported"] = esp_ota_get_next_update_partition(nullptr) != nullptr;
-    up["release_url"] = String("https://github.com/" GITHUB_REPO "/releases/") + (gu.version[0] ? String("tag/v") + gu.version : "latest");
+    up["release_url"] = String("https://commons.fjord.host/" GITHUB_REPO "/releases/") + (gu.version[0] ? String("tag/v") + gu.version : "latest");
     up["error"] = gu.error;
     up["notes"] = gu.installing ? String(gu.progress) + " %" : String(gu.error);
     GithubUpdate migration = ghRustMigrationState();

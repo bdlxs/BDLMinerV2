@@ -5,7 +5,7 @@ and code are all welcome. By taking part you agree to the
 [code of conduct](CODE_OF_CONDUCT.md).
 
 - **A question, or help to install?** Ask on the [BDLMiner Discord](https://discord.gg/S8kSgD6Xe9).
-- **A bug or an idea?** Open an [issue](https://github.com/bdlglua/BDLMinerV2/issues/new/choose):
+- **A bug or an idea?** Open an [issue](https://commons.fjord.host/chauvecrane2/BDLMinerV2/issues/new):
   the forms ask for the board, the firmware version and the log, which is most of
   what is needed to help.
 - **A security problem?** Do not open an issue: see [SECURITY.md](SECURITY.md).

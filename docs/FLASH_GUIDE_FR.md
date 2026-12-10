@@ -238,9 +238,9 @@ Rust 4MB + écran : **Pas d'OTA** (1 seul slot 3,88 MB) → USB seulement
 
 ## 9. Support
 
-- **Issues** : https://github.com/bdlglua/BDLMinerV2/issues
+- **Issues** : https://commons.fjord.host/chauvecrane2/BDLMinerV2/issues
 - **Documentation** : https://github.com/bdlglua/BDLMinerV2/docs
-- **Releases** : https://github.com/bdlglua/BDLMinerV2/releases
+- **Releases** : https://commons.fjord.host/chauvecrane2/BDLMinerV2/releases
 - **Dashboard remote** : https://miner.bdl-pool.com/remote.html
 
 ---

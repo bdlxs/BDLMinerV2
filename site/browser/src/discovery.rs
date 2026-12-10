@@ -117,7 +117,7 @@ fn start(s: &State) {
         .map(|step| format!("<li>{}</li>", escape(&string(step))))
         .collect::<String>();
     let guide = format!(
-        "https://github.com/bdlglua/BDLMinerV2/blob/main/{}",
+        "https://commons.fjord.host/chauvecrane2/BDLMinerV2/src/branch/main/{}",
         if axe {
             "docs/hardware/bitaxe-gamma-601.md"
         } else {
@@ -126,7 +126,7 @@ fn start(s: &State) {
     );
     out+=&format!("</div><div class=\"route-panel\" id=\"route-content\" role=\"tabpanel\" aria-labelledby=\"route-{}\"><div><h3>{}</h3><ol>{steps}</ol></div><aside class=\"route-aside\"><p class=\"route-note\">{}</p>{}<p>{}</p></aside></div>",s.route,escape(&t(&format!("{}Title",s.route))),escape(&t(&format!("{}Note",s.route))),link(if first{"boards.html"}else if axe{"flash.html?board=bitaxe-gamma-601"}else{"flash.html"},&t(if first{"choose"}else{"install"}),"btn"),link(&guide,&t("guide"),"section-inline-link"));
     let guide = format!(
-        "https://github.com/bdlglua/BDLMinerV2/blob/main/docs/remote-access{}.md",
+        "https://commons.fjord.host/chauvecrane2/BDLMinerV2/src/branch/main/docs/remote-access{}.md",
         if ui::language() == "fr" { ".fr" } else { "" }
     );
     out+=&format!("<aside class=\"gallery-invite\"><h3>{}</h3><p>{}</p><div class=\"buttons\">{}{}</div></aside>",tr("Vos mineurs, même loin de chez vous.","Your miners, even away from home."),tr("Avec BDLMiner 2.5.4, activez le suivi sur vos cartes puis saisissez votre adresse de paiement pour voir leurs mesures et sept jours d’historique. Rien à copier, aucun ordinateur à laisser allumé ; envoi facultatif toutes les cinq minutes.","With BDLMiner 2.5.4, enable monitoring on your boards, then enter your payout address to view their readings and seven-day history. Nothing to copy, no computer left on; optional reports every five minutes."),link("remote.html",tr("Mes mineurs","My miners"),"btn"),link(&guide,&t("guide"),"btn ghost"));
@@ -280,7 +280,7 @@ fn faq_rows(s: &State) {
             .map(str::to_string)
             .unwrap_or_else(|| {
                 format!(
-                    "https://github.com/bdlglua/BDLMinerV2/blob/main/docs/guide.md#{}",
+                    "https://commons.fjord.host/chauvecrane2/BDLMinerV2/src/branch/main/docs/guide.md#{}",
                     entry["anchor"].as_str().unwrap_or_default()
                 )
             });
@@ -366,7 +366,7 @@ fn news() {
             "beta" => ("betaInstaller", "v"),
             _ => ("rustInstaller", "rust-v"),
         };
-        out+=&format!("<article class=\"{class}\"><span class=\"board-tag{}\">{}</span><h3>BDLMiner {}</h3>{date}{notes}<div class=\"buttons\">{}{}</div></article>",if channel=="stable"{" measured"}else{""},escape(&t(channel)),escape(&version),link(&path(channel),&t(installer),if channel=="stable"{"btn"}else{"btn ghost"}),link(&format!("https://github.com/bdlglua/BDLMinerV2/releases/tag/{tag}{}",js_sys::encode_uri_component(&version)),&t("releaseNotes"),"btn ghost"));
+        out+=&format!("<article class=\"{class}\"><span class=\"board-tag{}\">{}</span><h3>BDLMiner {}</h3>{date}{notes}<div class=\"buttons\">{}{}</div></article>",if channel=="stable"{" measured"}else{""},escape(&t(channel)),escape(&version),link(&path(channel),&t(installer),if channel=="stable"{"btn"}else{"btn ghost"}),link(&format!("https://commons.fjord.host/chauvecrane2/BDLMinerV2/releases/tag/{tag}{}",js_sys::encode_uri_component(&version)),&t("releaseNotes"),"btn ghost"));
     }
     out += "</div>";
     html("discovery-news", &out);
@@ -377,7 +377,7 @@ fn gallery() {
         .as_array()
         .map(Vec::as_slice)
         .unwrap_or(&[]);
-    let submit = "https://github.com/bdlglua/BDLMinerV2/issues/new?template=community_setup.yml";
+    let submit = "https://commons.fjord.host/chauvecrane2/BDLMinerV2/issues/new?template=community_setup.yml";
     let mut out = heading("galleryKicker", "galleryTitle", "galleryLead");
     if rows.is_empty() {
         out+=&format!("<div class=\"gallery-invite\"><h3>{}</h3><p>{}</p><div class=\"buttons\">{}{}{}</div></div>",escape(&t("galleryEmptyTitle")),escape(&t("galleryEmpty")),link(submit,&t("submit"),"btn"),link("https://www.reddit.com/r/bdlminer/",&t("reddit"),"btn ghost"),link("https://discord.gg/S8kSgD6Xe9","Discord","btn ghost"));

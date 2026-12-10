@@ -10,7 +10,7 @@ the code.
 computer, plug the board in with a data USB cable, pick it in the list and click
 *Install* (it flashes the latest release; the first install erases the board).
 
-Each [release](https://github.com/bdlglua/BDLMinerV2/releases) also has two files per board
+Each [release](https://commons.fjord.host/chauvecrane2/BDLMinerV2/releases) also has two files per board
 (`<board>` = an environment in the [board reference](hardware/supported-boards.md),
 e.g. `m5stickc-plus2`):
 
