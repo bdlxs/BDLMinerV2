@@ -39,11 +39,10 @@ jobs:
         run: cargo run --locked --release --manifest-path site/Cargo.toml -- channels --repository "$GITHUB_REPOSITORY" --output dist
       # Custom domain (DNS: miner CNAME bdlglua.github.io). An Actions deployment
       # takes it from Settings > Pages; the file records it with the site.
-      - name: Custom domain
-        run: echo miner.bdl-pool.com > dist/CNAME
-      - name: Deploy to Fjord Pages
-        uses: https://rasterhub.com/rasterstate/pages-deploy-action@v1
+      - name: Deploy to Codeberg Pages
+        uses: https://codeberg.org/git-pages/action@v2
         with:
-          site-id: ${{ vars.FJORD_PAGES_SITE_ID }}
-          deploy-token: ${{ secrets.FJORD_PAGES_DEPLOY_TOKEN }}
-          output-dir: dist
+          site: https://miner.bdl-pool.com/
+          server: codeberg.page
+          token: ${{ forgejo.token }}
+          source: dist/
