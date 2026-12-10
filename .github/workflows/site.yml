@@ -39,10 +39,13 @@ jobs:
         run: cargo run --locked --release --manifest-path site/Cargo.toml -- channels --repository "$GITHUB_REPOSITORY" --output dist
       # Custom domain (DNS: miner CNAME bdlglua.github.io). An Actions deployment
       # takes it from Settings > Pages; the file records it with the site.
-      - name: Deploy to Codeberg Pages
-        uses: https://codeberg.org/git-pages/action@v2
+      - uses: actions/setup-node@v7
         with:
-          site: https://miner.bdl-pool.com/
-          server: codeberg.page
-          token: ${{ forgejo.token }}
-          source: dist/
+          node-version: 22
+          package-manager-cache: false
+
+      - name: Deploy to Cloudflare Pages
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: 0a6a774d080310e082926c2e00820218
+        run: npx --yes wrangler@4 pages deploy dist --project-name=bdlminer --branch=main
