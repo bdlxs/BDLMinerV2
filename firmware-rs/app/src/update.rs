@@ -148,7 +148,7 @@ impl ReleaseScan {
         if !parsed.pre.is_empty() && !self.allow_beta {
             return;
         }
-        let url = format!("https://github.com/{GITHUB_REPO}/releases/download/rust-v{url_tail}");
+        let url = format!("https://commons.fjord.host/{GITHUB_REPO}/releases/download/rust-v{url_tail}");
         if self.best.as_ref().is_none_or(|(v, _)| release_version::compare(version, v) > 0) {
             self.best = Some((version.into(), url));
         }
@@ -399,7 +399,7 @@ impl Updater {
         // A beta firmware follows the betas until a stable release.
         let this_is_beta = release_version::parse(FW_VERSION).is_some_and(|v| !v.pre.is_empty());
         let mut scan = ReleaseScan::new(app.board.env, channel == 1 || this_is_beta);
-        let url = format!("https://api.github.com/repos/{GITHUB_REPO}/releases?per_page=20");
+        let url = format!("https://commons.fjord.host/api/v1/repos/{GITHUB_REPO}/releases?per_page=20");
         let headers = [("User-Agent", transport_agent()), ("Accept", "application/vnd.github+json")];
         match http.get(&url, &headers, &mut scan) {
             Ok(200) => {}
@@ -576,7 +576,7 @@ impl Updater {
     /// about the miner is sent.
     fn ping(&self, app: &App, http: &dyn HttpClient) {
         let url =
-            format!("https://github.com/{GITHUB_REPO}/releases/download/rust-v{FW_VERSION}/ping-{}.txt", app.board.env);
+            format!("https://commons.fjord.host/{GITHUB_REPO}/releases/download/rust-v{FW_VERSION}/ping-{}.txt", app.board.env);
         let result = get_body(http, &url, &[("User-Agent", transport_agent())], 64);
         (self.log)(&match result {
             Ok((200, _)) => "[update] usage count: counted".into(),

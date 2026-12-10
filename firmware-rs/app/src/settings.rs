@@ -25,7 +25,7 @@ pub const PORTAL_TIMEOUT_S: u32 = 180;
 pub const DEFAULT_TIMEZONE: &str = "CET-1CEST,M3.5.0,M10.5.0/3";
 pub const DEFAULT_CURRENCY: &str = "USD";
 pub const DEFAULT_NTFY_SERVER: &str = "ntfy.sh";
-pub const GITHUB_REPO: &str = "bdlglua/BDLMinerV2";
+pub const GITHUB_REPO: &str = "chauvecrane2/BDLMinerV2";
 /// nightFrom / nightTo / summary: off.
 pub const HOUR_OFF: u8 = 255;
 /// Default thermal limit of boards that read the chip's own sensor.

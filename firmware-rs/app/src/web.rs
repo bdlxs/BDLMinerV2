@@ -441,9 +441,9 @@ pub fn stats(app: &App, history: bool, owner: bool) -> Value {
     let channel = if s.update_channel == 1 { "beta" } else { "stable" };
     let gu = app.updater.state(app.clock.millis());
     let release_url = if gu.version.is_empty() {
-        format!("https://github.com/{}/releases", settings::GITHUB_REPO)
+        format!("https://commons.fjord.host/{}/releases", settings::GITHUB_REPO)
     } else {
-        format!("https://github.com/{}/releases/tag/rust-v{}", settings::GITHUB_REPO, gu.version)
+        format!("https://commons.fjord.host/{}/releases/tag/rust-v{}", settings::GITHUB_REPO, gu.version)
     };
     let notes = if gu.installing { format!("{} %", gu.progress) } else { gu.error.clone() };
     o.insert(
