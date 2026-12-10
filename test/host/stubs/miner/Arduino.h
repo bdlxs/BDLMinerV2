@@ -40,10 +40,12 @@ inline int xTaskCreatePinnedToCore(void (*)(void *), const char *, int, void *, 
 // notre version que si la libc du système ne l'a pas.
 #if !(defined(__GLIBC__) && (__GLIBC__ > 2 || (__GLIBC__ == 2 && __GLIBC_MINOR__ >= 38)))
 inline size_t strlcpy(char *dst, const char *src, size_t n) {
+    size_t len = std::strlen(src);
     if (n) {
-        std::strncpy(dst, src, n - 1);
-        dst[n - 1] = 0;
+        size_t c = len < n - 1 ? len : n - 1;
+        std::memcpy(dst, src, c);
+        dst[c] = 0;
     }
-    return std::strlen(src);
+    return len;
 }
 #endif
