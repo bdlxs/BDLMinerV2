@@ -49,7 +49,14 @@ jobs:
       # Use the browser and native dependencies supplied by the Ubuntu image.
       - name: Use runner Chrome for browser tests
         run: |
-          bdl_chrome_path="$(command -v google-chrome)"
+          bdl_chrome_path="$(command -v google-chrome || true)"
+          if [ -z "$bdl_chrome_path" ]; then
+            SUDO=""; [ "$(id -u)" -ne 0 ] && SUDO=sudo
+            curl -fsSL -o /tmp/chrome.deb https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb
+            $SUDO apt-get update
+            $SUDO apt-get install -y /tmp/chrome.deb
+            bdl_chrome_path="$(command -v google-chrome)"
+          fi
           "$bdl_chrome_path" --version
           printf 'BDL_CHROMIUM_PATH=%s\n' "$bdl_chrome_path" >> "$GITHUB_ENV"
       - run: npm test --prefix test/web
