@@ -1,0 +1,11 @@
+name: Python 3.12
+description: Python 3.12 from uv, for runners whose image does not ship it
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        curl -LsSf https://astral.sh/uv/install.sh | sh
+        echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+        "$HOME/.local/bin/uv" venv --seed --python 3.12 "$HOME/venv"
+        echo "$HOME/venv/bin" >> "$GITHUB_PATH"

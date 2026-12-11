@@ -19,9 +19,7 @@ jobs:
       envs: ${{ steps.meta.outputs.envs }}
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.12"
+      - uses: ./.github/actions/python312
       - id: meta
         name: Validate tag and channel
         run: |
@@ -52,7 +50,16 @@ jobs:
       - uses: ./.github/actions/rust-web
       - run: cargo run --locked --release --manifest-path site/Cargo.toml
       - name: Use runner Chrome
-        run: printf 'BDL_CHROMIUM_PATH=%s\n' "$(command -v google-chrome)" >> "$GITHUB_ENV"
+        run: |
+          bdl_chrome_path="$(command -v google-chrome || true)"
+          if [ -z "$bdl_chrome_path" ]; then
+            curl -fsSL -o /tmp/chrome.deb https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb
+            apt-get update
+            apt-get install -y /tmp/chrome.deb
+            bdl_chrome_path="$(command -v google-chrome)"
+          fi
+          "$bdl_chrome_path" --version
+          printf 'BDL_CHROMIUM_PATH=%s\n' "$bdl_chrome_path" >> "$GITHUB_ENV"
       - run: npm test --prefix test/web
       - run: node test/web/test_hub.cjs
       - run: node test/web/test_flash.cjs
@@ -60,9 +67,7 @@ jobs:
     runs-on: cachyos
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.12"
+      - uses: ./.github/actions/python312
       - uses: actions/setup-node@v7
         with:
           node-version: "24"
@@ -81,9 +86,7 @@ jobs:
       VERSION: ${{ needs.prepare.outputs.version }}
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.12"
+      - uses: ./.github/actions/python312
       - uses: actions/cache@v6
         with:
           path: ~/.platformio
@@ -120,9 +123,7 @@ jobs:
       VERSION: ${{ needs.prepare.outputs.version }}
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.12"
+      - uses: ./.github/actions/python312
       - uses: actions/download-artifact@v8
         with:
           pattern: unsigned-*
@@ -177,9 +178,7 @@ jobs:
     runs-on: cachyos
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.12"
+      - uses: ./.github/actions/python312
       - uses: ./.github/actions/rust-web
       - name: Stable root and opt-in beta channel
         env:
