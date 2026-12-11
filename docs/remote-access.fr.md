@@ -34,7 +34,9 @@ statistiques anonymes : tu peux activer l'un et désactiver l'autre.
 - **Adresse de paiement (par défaut).** Comme la page de ton adresse sur la pool,
   **toute personne qui connaît l'adresse peut voir ces mesures**. Une adresse de
   paiement est déjà publique sur la blockchain et sur la plupart des pools ;
-  la page ajoute seulement les noms et les mesures des mineurs. Un espace par
+  la page ajoute seulement les noms et les mesures des mineurs. Toute personne
+  qui connaît l'adresse peut aussi envoyer de fausses mesures dans cet espace :
+  considère la page comme informative. Un espace par
   adresse ne peut pas être effacé depuis la page ; les mesures expirent sept jours
   après le dernier envoi.
 - **Clé d'accès privée (facultative).** Pour garder les mesures secrètes, une clé
