@@ -36,7 +36,7 @@ jobs:
       - name: Stable installer and opt-in beta
         env:
           GH_TOKEN: ${{ github.token }}
-        run: cargo run --locked --release --manifest-path site/Cargo.toml -- channels --repository "$GITHUB_REPOSITORY" --output dist
+        run: cargo run --locked --release --manifest-path site/Cargo.toml -- channels --repository "$GITHUB_REPOSITORY" --output dist && cp site/_headers dist/_headers
       # Custom domain (DNS: miner CNAME bdlglua.github.io). An Actions deployment
       # takes it from Settings > Pages; the file records it with the site.
       - uses: actions/setup-node@v7
