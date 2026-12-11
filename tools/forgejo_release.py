@@ -10,6 +10,7 @@ JSON = {"Content-Type": "application/json"}
 def call(method, path, data=None, headers=None, missing_ok=False):
     req = urllib.request.Request(API + path, data=data, method=method)
     req.add_header("Authorization", "token " + TOKEN)
+    req.add_header("User-Agent", "bdlminer-release")
     for key, value in (headers or {}).items():
         req.add_header(key, value)
     try:
