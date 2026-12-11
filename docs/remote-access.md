@@ -32,6 +32,8 @@ anonymous hashrate/pool sharing: turning one service off does not change the oth
 - **Payout address (default).** Like your pool's address page, **anyone who knows
   the address can see these readings**. A payout address is already public on the
   blockchain and on most pools; the page only adds the miners' names and readings.
+  Anyone who knows the address can also send fake readings into this space, so
+  treat the page as informational.
   An address space cannot be erased through the page; readings expire after seven
   days once miners stop reporting.
 - **Private access key (optional).** To keep the readings secret, a 64-character
