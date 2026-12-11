@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   prepare:
-    runs-on: ubuntu-latest
+    runs-on: cachyos
     outputs:
       version: ${{ steps.meta.outputs.version }}
       draft: ${{ steps.meta.outputs.draft }}
@@ -40,7 +40,7 @@ jobs:
               out.write('envs=' + json.dumps(envs()) + '\n')
           PYMETA
   web:
-    runs-on: ubuntu-latest
+    runs-on: cachyos
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -57,7 +57,7 @@ jobs:
       - run: node test/web/test_hub.cjs
       - run: node test/web/test_flash.cjs
   test:
-    runs-on: ubuntu-latest
+    runs-on: cachyos
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -72,7 +72,7 @@ jobs:
       - run: ./test/host/run.sh
   build:
     needs: prepare
-    runs-on: ubuntu-latest
+    runs-on: cachyos
     strategy:
       fail-fast: false
       matrix:
@@ -113,7 +113,7 @@ jobs:
           retention-days: 7
   sign:
     needs: [prepare, web, test, build]
-    runs-on: ubuntu-latest
+    runs-on: cachyos
     permissions:
       contents: write
     env:
@@ -174,7 +174,7 @@ jobs:
   installer:
     needs: [prepare, sign]
     if: needs.prepare.outputs.draft == 'false'
-    runs-on: ubuntu-latest
+    runs-on: cachyos
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7

@@ -27,7 +27,7 @@ concurrency:
 jobs:
   build:
     if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && !startsWith(github.event.workflow_run.head_branch, 'release/prepare-'))
-    runs-on: ubuntu-latest
+    runs-on: cachyos
     steps:
       - uses: actions/checkout@v7
         with:
