@@ -154,6 +154,18 @@ jobs:
           if [ "$DRAFT" = "true" ]; then flags="$flags --draft"; fi
           if [ "$PRERELEASE" = "true" ]; then flags="$flags --prerelease"; fi
           python3 tools/forgejo_release.py --tag "v${VERSION}" --name "BDLMiner ${VERSION}" --commit "${{ github.sha }}" --body-file "${RELEASE_NOTES_PATH:-}" $flags "release/${VERSION}/"*
+      - name: Point the update channels at this release
+        if: needs.prepare.outputs.draft == 'false'
+        env:
+          FORGEJO_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+          PRERELEASE: ${{ needs.prepare.outputs.prerelease }}
+        run: |
+          f="release/${VERSION}/update.json"
+          [ -f "$f" ] || { echo "::error::$f is missing"; exit 1; }
+          python3 tools/forgejo_channel.py --tag beta --name beta.json --file "$f" --only-if-newer
+          if [ "$PRERELEASE" != "true" ]; then
+            python3 tools/forgejo_channel.py --tag latest --name update.json --file "$f"
+          fi
       - uses: actions/upload-artifact@v7
         with:
           name: signed-firmware-${{ env.VERSION }}
