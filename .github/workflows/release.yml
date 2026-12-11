@@ -68,7 +68,7 @@ jobs:
           node-version: "24"
       - run: pip install platformio==6.2.0
       - run: python3 -m unittest discover -s test/tools -v
-      - run: sudo apt-get update && sudo apt-get install -y libsodium23
+      - run: apt-get update && apt-get install -y libsodium23
       - run: ./test/host/run.sh
   build:
     needs: prepare
