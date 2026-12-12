@@ -37,6 +37,7 @@ const PAGES: &[Page] = &[
     page!("gallery", "gallery.html", false, false, false),
     page!("support", "support.html", false, false, false),
     page!("remote", "remote.html", false, false, true),
+    page!("legal", "legal.html", false, false, false),
 ];
 
 fn render(page: &Page) -> io::Result<String> {
@@ -160,6 +161,6 @@ mod tests {
             assert!(document.contains("assets/wasm/boot.js"));
             assert_eq!(document.contains("bdl-remote-api"), page.remote);
         }
-        assert_eq!(files.len(), 11);
+        assert_eq!(files.len(), 12);
     }
 }

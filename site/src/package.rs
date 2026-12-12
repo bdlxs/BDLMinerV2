@@ -255,6 +255,10 @@ fn title(key: &str) -> [&'static str; 2] {
         "stats" => ["Live statistics", "Statistiques en direct"],
         "gallery" => ["Community", "Communauté"],
         "support" => ["Support BDLMiner", "Soutenir BDLMiner"],
+        "legal" => [
+            "Legal notice and privacy",
+            "Mentions légales et confidentialité",
+        ],
         _ => ["My miners", "Mes mineurs"],
     }
 }
