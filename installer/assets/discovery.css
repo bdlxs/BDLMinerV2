@@ -378,3 +378,10 @@ footer .footer-nav a{font-size:13px}
  .fleet-head{gap:10px}
  .fleet-head h2{width:100%;margin-bottom:4px}
 }
+
+.release-banner{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:center;padding:9px 16px;background:#f7931a;color:#15100a;font-size:14px;text-align:center}
+.release-banner a{color:#15100a;font-weight:700;text-decoration:underline}
+
+.release-banner{position:relative;padding-right:44px}
+.release-banner[hidden]{display:none}
+.release-banner-close{position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:0;color:#15100a;font-size:22px;line-height:1;padding:4px 8px;cursor:pointer}

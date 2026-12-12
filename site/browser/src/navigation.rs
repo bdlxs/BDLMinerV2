@@ -152,3 +152,23 @@ pub fn floating() {
         });
     }
 }
+
+/// Release banner: hidden once the visitor closed it for this version.
+pub fn release_banner() {
+    const KEY: &str = "bdl-banner-closed";
+    let Some(banner) = crate::dom::query(".release-banner") else {
+        return;
+    };
+    let version = banner.get_attribute("data-version").unwrap_or_default();
+    if crate::dom::read_storage(KEY).as_deref() == Some(version.as_str()) {
+        let _ = banner.set_attribute("hidden", "");
+        return;
+    }
+    let Some(close) = crate::dom::query(".release-banner-close") else {
+        return;
+    };
+    crate::dom::on(&close, "click", move |_| {
+        let _ = banner.set_attribute("hidden", "");
+        crate::dom::store(KEY, &version);
+    });
+}

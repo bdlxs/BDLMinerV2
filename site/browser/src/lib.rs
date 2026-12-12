@@ -19,6 +19,7 @@ pub fn start() {
     }
     ui::init();
     navigation::floating();
+    navigation::release_banner();
     discovery::init();
     remote::init();
     chat::init();

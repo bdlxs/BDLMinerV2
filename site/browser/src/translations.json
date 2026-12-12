@@ -1,6 +1,9 @@
 {
   "fr": {
     "skip": "Aller au contenu",
+    "relBanner": "Nouvelle version",
+    "relBannerLink": "Voir les nouveautés",
+    "relBannerClose": "Fermer",
     "navFeatures": "Fonctions",
     "navBoards": "Cartes",
     "navInstall": "Flasher",
