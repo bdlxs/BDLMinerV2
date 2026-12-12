@@ -60,10 +60,13 @@ struct Serial {
 }
 impl Serial {
     async fn open(port: JsValue) -> Result<Self, String> {
+        Self::open_at(port, 115200).await
+    }
+    async fn open_at(port: JsValue, baud: u32) -> Result<Self, String> {
         promise(
             &port,
             "open",
-            &[js(&json!({"baudRate":115200,"bufferSize":65536}))],
+            &[js(&json!({"baudRate":baud,"bufferSize":65536}))],
         )
         .await?;
         let reader = call(&property(&port, "readable"), "getReader", &[])
@@ -276,7 +279,7 @@ impl Serial {
         }
         Ok(value)
     }
-    async fn close(self) {
+    async fn close(&self) {
         self.stopped.set(true);
         let _ = promise(&self.reader, "cancel", &[]).await;
         for _ in 0..100 {
@@ -469,6 +472,44 @@ async fn install(serial: &Serial, board: &str) -> Result<(), String> {
     if !running {
         load_stub(serial, stub(chip)?).await?;
     }
+    let switched = faster(serial, chip).await?;
+    let result = write_image(switched.as_ref().unwrap_or(serial), &image).await;
+    if let Some(switched) = &switched {
+        switched.close().await;
+    }
+    result
+}
+/// Raise the stub's speed before anything is erased. Native USB ignores the baud rate.
+async fn faster(serial: &Serial, chip: &str) -> Result<Option<Serial>, String> {
+    const FAST: u32 = 460800;
+    let info = call(&serial.port, "getInfo", &[]).ok();
+    if info.is_some_and(|i| property(&i, "usbVendorId").as_f64() == Some(0x303a as f64)) {
+        return Ok(None);
+    }
+    let accepted = serial
+        .checked(0x0f, &words(&[FAST, 115200]), 0, 0, 3000.0)
+        .await
+        .is_ok();
+    serial.close().await;
+    if accepted {
+        if let Ok(fast) = Serial::open_at(serial.port.clone(), FAST).await {
+            sleep(50).await;
+            fast.bytes.borrow_mut().clear();
+            if fast.read_reg(0x40001000).await.is_ok() {
+                return Ok(Some(fast));
+            }
+            fast.close().await;
+        }
+    }
+    // Fall back: restart the bootloader at the default speed.
+    let slow = Serial::open(serial.port.clone()).await?;
+    slow.reset_download().await;
+    if !slow.synchronize().await? {
+        load_stub(&slow, stub(chip)?).await?;
+    }
+    Ok(Some(slow))
+}
+async fn write_image(serial: &Serial, image: &[u8]) -> Result<(), String> {
     serial.checked(0x0d, &words(&[0]), 0, 0, 3000.0).await?;
     // Only after chip/image validation may the selected device be erased.
     status(
