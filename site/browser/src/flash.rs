@@ -550,7 +550,7 @@ async fn write_image(serial: &Serial, image: &[u8]) -> Result<(), String> {
     let digest = serial
         .checked(0x13, &words(&[0, image.len() as u32, 0, 0]), 0, 16, 60000.0)
         .await?;
-    let expected = Md5::digest(&image);
+    let expected = Md5::digest(image);
     if digest.as_slice() != expected.as_slice() {
         return Err(
             "Flash verification failed. Keep the board connected and retry installation.".into(),
