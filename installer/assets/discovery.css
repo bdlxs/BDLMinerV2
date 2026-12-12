@@ -382,6 +382,9 @@ footer .footer-nav a{font-size:13px}
 .release-banner{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:center;padding:9px 16px;background:#f7931a;color:#15100a;font-size:14px;text-align:center}
 .release-banner a{color:#15100a;font-weight:700;text-decoration:underline}
 
-.release-banner{position:relative;padding-right:44px}
+.release-banner{position:relative;padding-left:44px;padding-right:44px}
 .release-banner[hidden]{display:none}
 .release-banner-close{position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:0;color:#15100a;font-size:22px;line-height:1;padding:4px 8px;cursor:pointer}
+.release-banner-close{width:28px;height:28px;min-width:0;min-height:0;padding:0;font-size:0}
+.release-banner-close::before,.release-banner-close::after{content:"";position:absolute;left:50%;top:50%;width:14px;height:2px;background:#15100a;transform:translate(-50%,-50%) rotate(45deg)}
+.release-banner-close::after{transform:translate(-50%,-50%) rotate(-45deg)}
