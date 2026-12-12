@@ -7,6 +7,7 @@
 #endif
 #include <atomic>
 #include <cmath>
+#include <Wire.h>
 #include "core/mining_safety.h"
 #include "log.h"
 
@@ -383,6 +384,53 @@ static std::atomic<float> lastTemperature{NAN};
 static mining::Thermometer thermometer;
 static std::atomic<mining::TemperatureSource> temperatureSensor{mining::TemperatureSource::Unknown};
 
+#ifdef DISPLAY_M5UNIFIED
+// StickC Plus2 without its screen: M5GFX identifies the board by reading the
+// panel, falls back to "Atom PSRAM" and M5Unified leaves the IMU off. The
+// MPU6886 is still on the board, so read its die temperature directly.
+static float mpu6886Temperature() {
+    static bool started = false, awake = false, logged = false, gaveUp = false;
+    static uint8_t failures = 0;
+    if (gaveUp) return NAN;
+    // Not a StickC Plus2 (a real Atom PSRAM has no MPU6886): stop after a few
+    // consecutive failures and release the pins.
+    auto fail = [&]() -> float {
+        if (++failures >= 5) {
+            gaveUp = true;
+            if (started) Wire.end();
+            logf("[temp] no MPU6886 answering on I2C, giving up\n");
+        }
+        return NAN;
+    };
+    if (!started) {
+        Wire.begin(21, 22, 100000);
+        Wire.setTimeOut(20);
+        started = true;
+    }
+    if (!awake) {  // PWR_MGMT_1 = 0: leave sleep, temperature sensor enabled
+        Wire.beginTransmission(0x68);
+        Wire.write(0x6B);
+        Wire.write(0x00);
+        if (Wire.endTransmission() != 0) return fail();
+        awake = true;
+        delay(10);
+    }
+    Wire.beginTransmission(0x68);
+    Wire.write(0x41);
+    if (Wire.endTransmission(false) != 0) return fail();
+    if (Wire.requestFrom(0x68, 2) != 2) return fail();
+    int16_t raw = (int16_t)((Wire.read() << 8) | Wire.read());
+    float t = 25.0f + raw / 326.8f;
+    if (!std::isfinite(t) || t < -40.0f || t > 125.0f) return fail();
+    failures = 0;
+    if (!logged) {
+        logged = true;
+        logf("[temp] MPU6886 read directly (IMU not set up by M5Unified): %.1f C\n", t);
+    }
+    return t;
+}
+#endif
+
 void sampleTemperature() {
 #ifdef BOARD_GAMMA601
     lastTemperature = gamma601::temperature();
@@ -396,6 +444,13 @@ void sampleTemperature() {
 #ifdef DISPLAY_M5UNIFIED
     if (thermometer.source != mining::TemperatureSource::Chip && M5.Imu.isEnabled()) {
         if (!M5.Imu.getTemp(&imu)) imu = NAN;
+    }
+#endif
+#ifdef DISPLAY_M5UNIFIED
+    if (!std::isfinite(imu) && !M5.Imu.isEnabled() &&
+        M5.getBoard() == m5::board_t::board_M5AtomPsram &&
+        thermometer.source != mining::TemperatureSource::Chip) {
+        imu = mpu6886Temperature();
     }
 #endif
     if (thermometer.source != mining::TemperatureSource::Imu && !std::isfinite(imu)) {
