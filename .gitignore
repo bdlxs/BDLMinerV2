@@ -46,3 +46,4 @@ bdlminer-data/
 .env
 config.yml
 .wrangler/
+runner.log
