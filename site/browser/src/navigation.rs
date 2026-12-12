@@ -161,9 +161,9 @@ pub fn release_banner() {
     };
     let version = banner.get_attribute("data-version").unwrap_or_default();
     if crate::dom::read_storage(KEY).as_deref() == Some(version.as_str()) {
-        let _ = banner.set_attribute("hidden", "");
         return;
     }
+    let _ = banner.remove_attribute("hidden");
     let Some(close) = crate::dom::query(".release-banner-close") else {
         return;
     };
