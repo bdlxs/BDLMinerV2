@@ -399,6 +399,7 @@ fn image_chip(image: &[u8], chip: &str) -> Result<(), String> {
 }
 fn status(message: &str, percent: Option<f64>) {
     text("flash-status", message);
+    log(message, percent);
     if let Some(percent) = percent {
         attr("flash-progress", "value", &percent.to_string());
         hidden("flash-progress", false);
@@ -472,6 +473,7 @@ async fn install(serial: &Serial, board: &str) -> Result<(), String> {
     if !running {
         load_stub(serial, stub(chip)?).await?;
     }
+    log(&format!("Chip: {chip}"), None);
     let switched = faster(serial, chip).await?;
     let result = write_image(switched.as_ref().unwrap_or(serial), &image).await;
     if let Some(switched) = &switched {
@@ -496,6 +498,7 @@ async fn faster(serial: &Serial, chip: &str) -> Result<Option<Serial>, String> {
             sleep(50).await;
             fast.bytes.borrow_mut().clear();
             if fast.read_reg(0x40001000).await.is_ok() {
+                log("460800 baud", None);
                 return Ok(Some(fast));
             }
             fast.close().await;
@@ -507,6 +510,7 @@ async fn faster(serial: &Serial, chip: &str) -> Result<Option<Serial>, String> {
     if !slow.synchronize().await? {
         load_stub(&slow, stub(chip)?).await?;
     }
+    log("115200 baud", None);
     Ok(Some(slow))
 }
 async fn write_image(serial: &Serial, image: &[u8]) -> Result<(), String> {
@@ -562,12 +566,28 @@ async fn write_image(serial: &Serial, image: &[u8]) -> Result<(), String> {
     let _ = serial.signals(false, false).await;
     status(
         tr(
-            "Installation vérifiée. La carte redémarre.",
-            "Installation verified. The board is restarting.",
+            "✅ Flash terminé. Installation vérifiée, la carte redémarre.",
+            "✅ Flash complete. Installation verified. The board is restarting.",
         ),
         Some(100.0),
     );
     Ok(())
+}
+fn log(message: &str, progress: Option<f64>) {
+    let Some(console) = get("flash-log") else {
+        return;
+    };
+    let line = match progress {
+        Some(p) if p > 0.0 && p <= 95.0 => format!("{message} {}%", p as u32 / 10 * 10),
+        _ => message.to_string(),
+    };
+    let mut lines = console.text_content().unwrap_or_default();
+    if lines.lines().last() != Some(line.as_str()) {
+        lines.push_str(&line);
+        lines.push('\n');
+        console.set_text_content(Some(&lines));
+        set(&console, "scrollTop", &console.scroll_height().into());
+    }
 }
 fn selected() {
     let board = value("board");
@@ -625,7 +645,7 @@ pub fn init() {
                 old.remove();
                 prune_listeners();
             }
-            let out=format!("<dialog id=\"flash-dialog\" class=\"card\" aria-labelledby=\"flash-title\"><h2 id=\"flash-title\">{}</h2><p>{}</p><p id=\"flash-status\" role=\"status\"></p><progress id=\"flash-progress\" max=\"100\" value=\"0\" hidden></progress><div class=\"buttons\"><button type=\"button\" id=\"flash-cancel\" class=\"btn ghost\">{}</button><button type=\"button\" id=\"flash-connect\" class=\"btn\">{}</button></div></dialog>",tr("Installation USB","USB installation"),tr("La première installation efface les réglages et statistiques de la carte sélectionnée.","A first installation erases the selected board’s settings and statistics."),tr("Fermer","Close"),tr("Connecter et installer","Connect and install"));
+            let out=format!("<dialog id=\"flash-dialog\" class=\"card\" aria-labelledby=\"flash-title\"><h2 id=\"flash-title\">{}</h2><p>{}</p><p id=\"flash-status\" role=\"status\"></p><progress id=\"flash-progress\" max=\"100\" value=\"0\" hidden></progress><pre id=\"flash-log\"></pre><div class=\"buttons\"><button type=\"button\" id=\"flash-cancel\" class=\"btn ghost\">{}</button><button type=\"button\" id=\"flash-connect\" class=\"btn\">{}</button></div></dialog>",tr("Installation USB","USB installation"),tr("La première installation efface les réglages et statistiques de la carte sélectionnée.","A first installation erases the selected board’s settings and statistics."),tr("Fermer","Close"),tr("Connecter et installer","Connect and install"));
             if let Some(body) = document().body() {
                 let _ = body.insert_adjacent_html("beforeend", &out);
             }
@@ -642,6 +662,7 @@ pub fn init() {
                 let request = call(&serial, "requestPort", &[]);
                 disabled("flash-connect", true);
                 disabled("flash-cancel", true);
+                text("flash-log", "");
                 let board = value("board");
                 run(async move {
                     let result = match request {
@@ -665,7 +686,10 @@ pub fn init() {
                         }
                     };
                     if let Err(error) = result {
-                        status(&error, None);
+                        status(
+                            &format!("❌ {}: {error}", tr("Flash échoué", "Flash failed")),
+                            None,
+                        );
                     }
                     disabled("flash-connect", false);
                     disabled("flash-cancel", false);
