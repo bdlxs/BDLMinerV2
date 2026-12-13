@@ -29,6 +29,7 @@ pub const BOARDS: &[(&str, &str)] = &[
         "ESP32-2432S028R, two USB ports / ST7789 (Cheap Yellow Display)",
     ),
     ("esp32-headless", "ESP32 without a screen"),
+    ("esp32cam", "ESP32-CAM (AI-Thinker, camera unused)"),
     ("esp32s3-headless", "ESP32-S3 without a screen"),
     ("esp32s2-headless", "ESP32-S2 without a screen"),
     ("esp32c3-headless", "ESP32-C3 without a screen"),
