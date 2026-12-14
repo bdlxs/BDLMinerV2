@@ -266,7 +266,7 @@ async function main(){
   });
   assert.deepEqual(timedOut,{aborted:true,loading:false});assert.equal(await page.locator('#st-hashrate').textContent(),retainedRate);
   await page.goto(url);await page.locator('#hm-status[hidden]').waitFor({state:'attached'});
-  statsResponse='error';await page.evaluate(()=>refresh());assert.match(await page.locator('#hm-status').textContent(),/last readings/);
+  statsResponse='error';await page.evaluate(()=>refresh());assert.match(await page.locator('#hm-status').textContent(),/latest readings/);
   assert.equal(await page.locator('#hm-status').isVisible(),true);
   statsResponse='ok';communityStats.at=Date.now();await page.evaluate(()=>refresh());assert.equal(await page.locator('#hm-status').isVisible(),false);
   await page.evaluate(()=>localStorage.removeItem(statsCacheKey));
