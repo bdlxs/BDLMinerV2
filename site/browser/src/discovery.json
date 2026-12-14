@@ -5,44 +5,44 @@
       "support": "Support",
       "kicker": "Your next step",
       "startTitle": "A clear path to your first hashes.",
-      "startLead": "Choose your situation. Keep the right firmware, settings and power supply for your board.",
+      "startLead": "Pick the option that matches where you are, and we’ll point you to the right firmware, settings and power supply for your board.",
       "first": "First installation",
       "update": "Already using BDLMiner",
       "axeos": "Moving from AxeOS",
       "firstTitle": "New board, first hashes.",
-      "updateTitle": "Update your existing miner.",
+      "updateTitle": "Update the miner you already have.",
       "axeosTitle": "Gamma 601: moving from AxeOS.",
       "firstSteps": [
-        "Find your exact board in the comparison below, then choose its firmware.",
-        "Connect a USB data cable to a computer running Chrome or Edge. Use the installer below.",
-        "After flashing, join BDLMinerV2-XXXX (password MineYourCoins), open 192.168.4.1 and enter your Wi-Fi, pool and Bitcoin address."
+        "Find your exact board in the comparison below and pick its firmware.",
+        "Plug a USB data cable into a computer running Chrome or Edge, then use the installer below.",
+        "Once it’s flashed, join BDLMinerV2-XXXX (password MineYourCoins), open 192.168.4.1 and enter your Wi-Fi, pool and Bitcoin address."
       ],
       "updateSteps": [
-        "Open your miner’s local dashboard and download a settings backup.",
-        "In Settings, check GitHub updates. Stable is the default; keep your board powered while a signed update is installed and confirmed.",
-        "For a manual update, upload the matching <board>-firmware.bin in the local dashboard. Use the USB factory image only for installation or recovery."
+        "Open your miner’s local dashboard and download a backup of your settings first.",
+        "In Settings, look for GitHub updates. Stable is the default channel. Keep the board powered while a signed update installs and gets confirmed.",
+        "To update by hand, upload the matching <board>-firmware.bin in the local dashboard. Keep the USB factory image for installing or recovering a board."
       ],
       "axeosSteps": [
-        "Confirm the hardware is a Bitaxe Gamma revision 601. Other Gamma revisions, Turbo, Hex and Supra are different targets.",
-        "Save your AxeOS settings and, if you need an exact return path, back up the flash. BDLMiner does not import AxeOS settings.",
-        "Keep the 5 V barrel supply and fan connected. Select Gamma 601 in the USB installer, then configure your Wi-Fi and pool in BDLMiner."
+        "First, make sure your hardware is a Bitaxe Gamma revision 601. Other Gamma revisions, Turbo, Hex and Supra are different targets.",
+        "Save your AxeOS settings and, if you want to be able to return to exactly where you started, back up the flash too. BDLMiner can’t import AxeOS settings.",
+        "Leave the 5 V barrel supply and the fan connected. Choose Gamma 601 in the USB installer, then set up your Wi-Fi and pool in BDLMiner."
       ],
-      "firstNote": "A first USB installation erases the board. Save any existing firmware settings first.",
-      "updateNote": "An OTA firmware update preserves your saved settings and statistics. Do not upload a factory image as OTA.",
-      "axeosNote": "Experimental ASIC support. A regulated 5 V supply rated for at least 4 A and active cooling are required; USB alone cannot power mining.",
+      "firstNote": "Heads up: the first USB install erases the board, so save the settings of any firmware already on it.",
+      "updateNote": "An OTA update keeps your settings and statistics. Just don’t upload a factory image as an OTA update.",
+      "axeosNote": "ASIC support is experimental. You need a regulated 5 V supply rated for at least 4 A and active cooling: USB alone can’t power mining.",
       "choose": "Choose my board",
       "install": "Go to the USB installer",
       "guide": "Read the full guide",
       "demoKicker": "Try before flashing",
       "demoTitle": "Explore BDLMiner in your browser.",
-      "demoLead": "The actual V2 dashboard and fleet interface, with fictional readings. Change charts, inspect pool diagnostics or try a simulated power setting.",
+      "demoLead": "The real V2 dashboard and fleet interface, filled with made-up readings. Switch charts, poke around the pool diagnostics or try a simulated power setting.",
       "miner": "Miner dashboard",
       "hub": "Fleet hub",
       "demoBadge": "Interactive · demo data",
-      "demoCaption": "Fictional readings only. The demo is not connected to a miner; its settings do not affect hardware.",
+      "demoCaption": "All readings are made up. The demo isn’t connected to a miner, so its settings can’t touch any hardware.",
       "openDemo": "Open the demo in a new tab",
       "compareTitle": "Compare the hardware.",
-      "compareLead": "Measured BDLMiner results are shown with their test conditions. A supported build does not establish a measured hashrate.",
+      "compareLead": "Where we’ve measured BDLMiner, we show the test conditions. Having a build for a board doesn’t mean we’ve measured its hashrate.",
       "measured": "Measured",
       "all": "All boards",
       "asic": "ASIC",
@@ -57,48 +57,48 @@
       "select": "Select this board",
       "more": "Show all matching boards",
       "fewer": "Show fewer",
-      "photoNote": "Photos identify the hardware; their screens may show other firmware. See photo credits.",
+      "photoNote": "Photos are here to help you identify the hardware, and the screens in them may be running other firmware. See the photo credits.",
       "credits": "Photo credits",
       "faqKicker": "Practical help",
       "faqTitle": "A few checks solve most problems.",
-      "faqLead": "USB, Wi-Fi, shares and hashrate: start here before reflashing your board.",
+      "faqLead": "USB, Wi-Fi, shares and hashrate: start here before you reflash anything.",
       "search": "Search troubleshooting",
-      "noFaq": "No matching question. Try “USB”, “Wi-Fi” or “shares”.",
+      "noFaq": "Nothing matches that. Try “USB”, “Wi-Fi” or “shares”.",
       "newsKicker": "Release channels",
-      "newsTitle": "What is new in BDLMiner?",
+      "newsTitle": "What’s new in BDLMiner?",
       "stable": "Stable · recommended",
       "beta": "Beta · opt-in",
       "releaseNotes": "Release notes",
       "stableInstaller": "Stable installer",
       "betaInstaller": "Beta installer",
-      "sameBeta": "There is no newer beta available. This channel currently offers the same version as stable.",
-      "betaNote": "Beta versions can include experimental changes. Signed updates and rollback protection still apply.",
+      "sameBeta": "There’s no newer beta right now: this channel is offering the same version as stable.",
+      "betaNote": "Betas can include experimental changes. Signed updates and rollback protection still apply.",
       "rust": "Rust beta · experimental",
       "rustInstaller": "Rust beta installer",
-      "rustNote": "The firmware rewritten in Rust, for testing. Its updates come from Rust releases only; flash the stable firmware over USB to go back. Settings are kept.",
-      "newRelease": "See the release notes for this version’s changes.",
+      "rustNote": "The firmware rewritten in Rust, for testing. It only gets updates from Rust releases, so flash the stable firmware over USB if you want to go back. Your settings are kept.",
+      "newRelease": "The release notes list what changed in this version.",
       "galleryKicker": "Built by the community",
       "galleryTitle": "Your miners, your setups.",
       "galleryLead": "Show the board, the enclosure and the place you found for it. Each published setup links back to its creator.",
       "galleryEmptyTitle": "The next setup could be yours.",
-      "galleryEmpty": "Share a photo and your board model on Reddit or Discord. To include it here, submit the original post and permission to publish your photo.",
+      "galleryEmpty": "Share a photo and your board model on Reddit or Discord. To have it featured here, send us the link to your original post and your permission to publish the photo.",
       "submit": "Submit a setup",
       "reddit": "See r/bdlminer",
-      "galleryNote": "Only photos submitted with permission are published. Screenshots from the interactive demo are not community installations.",
+      "galleryNote": "We only publish photos that come with their owner’s permission. Screenshots from the interactive demo aren’t community setups.",
       "supportKicker": "Keep BDLMiner moving",
       "supportTitle": "Support BDLMiner.",
-      "supportLead": "Voluntary donations help fund real hardware tests, development and the services used by the project.",
+      "supportLead": "Donations are entirely optional. They help pay for real hardware tests, development and the services the project runs on.",
       "hardware": "Boards for testing",
-      "hardwareText": "ESP32-S3, S2, C3 and NerdNOS hardware to check compatibility and measure actual results.",
+      "hardwareText": "ESP32-S3, S2, C3 and NerdNOS boards, so we can check compatibility and measure real results.",
       "development": "Development",
-      "developmentText": "Improve the firmware, dashboard, documentation and accessibility.",
+      "developmentText": "Time to improve the firmware, the dashboard, the docs and accessibility.",
       "services": "Project services",
-      "servicesText": "Help cover the project’s hosting, statistics and community services.",
-      "supportNote": "BDLMiner remains free and open source. A donation is support for the project, not a mining investment or a promise of earnings.",
+      "servicesText": "A hand with the hosting, statistics and community services the project relies on.",
+      "supportNote": "BDLMiner stays free and open source. A donation supports the project: it isn’t a mining investment or a promise of earnings.",
       "copy": "Copy address",
       "wallet": "Open in a wallet",
       "copied": "Address copied.",
-      "copyFailed": "Copy is unavailable here. Select and copy the address above.",
+      "copyFailed": "Copying doesn’t work here. Select the address above and copy it yourself.",
       "published": "Published",
       "firmware": "Firmware"
     },
@@ -209,23 +209,23 @@
     "en": {
       "kicker": "Project",
       "startTitle": "Getting started",
-      "startLead": "Install, update or migrate.",
+      "startLead": "Installing, updating or coming over from AxeOS.",
       "demoKicker": "Preview",
       "demoTitle": "Dashboard demo",
-      "demoLead": "Preview the miner and fleet dashboards.",
+      "demoLead": "Try the miner and fleet dashboards without a board.",
       "compareTitle": "Supported boards",
-      "compareLead": "Firmware and measured hashrates.",
+      "compareLead": "Which firmware fits your board, and what we’ve measured.",
       "faqKicker": "Help",
       "faqTitle": "FAQ",
-      "faqLead": "USB, Wi-Fi and mining.",
+      "faqLead": "USB, Wi-Fi and mining questions, answered.",
       "newsKicker": "Firmware",
       "newsTitle": "Releases",
       "galleryKicker": "Community",
       "galleryTitle": "Community setups",
-      "galleryLead": "Built by BDLMiner users.",
+      "galleryLead": "Built by people running BDLMiner.",
       "supportKicker": "Support",
       "supportTitle": "Support the project",
-      "supportLead": "Hardware testing and development."
+      "supportLead": "Help fund hardware testing and development."
     },
     "fr": {
       "kicker": "Projet",
@@ -253,7 +253,7 @@
     {
       "en": [
         "Which SHA-256d cryptocurrencies can I mine?",
-        "From 2.4.0, Settings → Pool offers BTC, BCH, BSV, eCash (XEC), DigiByte SHA-256d (DGB) and Peercoin (PPC, proof of work only). Select matching main/backup pools and their address or account. Only BTC offers Stratum V2; other profiles use V1. DigiByte must use a SHA-256d port; jobs from its other algorithms are refused. The pool determines the actual chain. Market/explorer data for the other coins is not provided. Pool difficulty and ASIC version rolling must suit your board."
+        "Since 2.4.0, Settings → Pool lists BTC, BCH, BSV, eCash (XEC), DigiByte SHA-256d (DGB) and Peercoin (PPC, proof of work only). Pick a main and a backup pool that match the coin, plus your address or account. Only BTC offers Stratum V2; the other coins use V1. DigiByte has to use a SHA-256d port, and jobs from its other algorithms are refused. The pool decides the actual chain. We don’t provide market or explorer data for the other coins. Pool difficulty and ASIC version rolling need to suit your board."
       ],
       "fr": [
         "Quelles cryptomonnaies SHA-256d peut-on miner ?",
@@ -263,7 +263,7 @@
     {
       "en": [
         "My board does not appear in the USB list.",
-        "Use a cable that carries data, connect directly to the computer and close serial monitors or other flashers using the port. If no device appears, check the board’s USB driver and boot-button instructions. Chrome or Edge on a computer is required."
+        "Use a cable that carries data, plug straight into the computer, and close any serial monitors or other flashers using the port. If nothing shows up, check your board’s USB driver and its boot-button instructions. You’ll need Chrome or Edge on a computer."
       ],
       "fr": [
         "Ma carte n’apparaît pas dans la liste USB.",
@@ -274,7 +274,7 @@
     {
       "en": [
         "I flashed it. How do I connect it to Wi-Fi?",
-        "Join BDLMinerV2-XXXX with password MineYourCoins, then open http://192.168.4.1. Enter a 2.4 GHz Wi-Fi network, pool and Bitcoin address. After reboot, open the IP shown on the board. If its .local name does not resolve, use that IP directly."
+        "Join BDLMinerV2-XXXX with the password MineYourCoins, then open http://192.168.4.1. Enter a 2.4 GHz Wi-Fi network, your pool and your Bitcoin address. After the reboot, open the IP address shown on the board. If its .local name doesn’t resolve, just use the IP."
       ],
       "fr": [
         "J’ai flashé la carte. Comment la connecter au Wi-Fi ?",
@@ -285,7 +285,7 @@
     {
       "en": [
         "Hashrate is visible, but accepted shares stay at zero.",
-        "Check that the pool is connected and has supplied work. At 1 MH/s and difficulty 1, the statistical mean is about 72 minutes per share; it is not a deadline. Use a pool that supports small miners. Local records and pool-accepted shares are different counters."
+        "First check that the pool is connected and has sent work. At 1 MH/s and difficulty 1, you’d wait about 72 minutes per share on average, but that’s a statistical mean, not a deadline. Use a pool that welcomes small miners. Also, local records and pool-accepted shares are two different counters."
       ],
       "fr": [
         "Le hashrate est visible, mais je n’ai aucune share acceptée.",
@@ -296,7 +296,7 @@
     {
       "en": [
         "Why is my ESP32-S3 below 1 MH/s?",
-        "ESP32, S3, S2 and C3 have different hashing implementations. The measured result near 1 MH/s here belongs to the classic ESP32 in the M5StickC Plus2. It is not a rating for the Cardputer or StickS3. Also check the configured power, temperature limit and battery saver."
+        "ESP32, S3, S2 and C3 hash in different ways. The result near 1 MH/s that we measured is for the classic ESP32 in the M5StickC Plus2, so it isn’t a rating for the Cardputer or StickS3. Also check your configured power, the temperature limit and battery saver."
       ],
       "fr": [
         "Pourquoi mon ESP32-S3 reste-t-il sous 1 MH/s ?",
@@ -307,7 +307,7 @@
     {
       "en": [
         "Which file is for an update, and which is for USB?",
-        "Use <board>-firmware.bin through the existing local dashboard for an OTA update. The <board>-factory.bin image is for a first USB installation or recovery at offset 0x0. Always match the exact board profile; the USB installer chooses the factory image for you."
+        "For an OTA update, use <board>-firmware.bin through the local dashboard of a miner that’s already set up. The <board>-factory.bin image is for a first USB install or for recovery at offset 0x0. Always match the exact board profile; the USB installer picks the factory image for you."
       ],
       "fr": [
         "Quel fichier utiliser pour une mise à jour ou pour l’USB ?",
@@ -318,7 +318,7 @@
     {
       "en": [
         "The Gamma is hot or will not start mining.",
-        "The supported target is Gamma revision 601. Keep its active cooling and a regulated 5 V barrel supply rated for at least 4 A. USB alone is insufficient. Read the dashboard’s fault message and the hardware guide before changing settings; do not disable protections to force mining."
+        "The supported target is Gamma revision 601. Keep its active cooling running and use a regulated 5 V barrel supply rated for at least 4 A, because USB alone isn’t enough. Read the fault message on the dashboard and the hardware guide before changing any settings, and don’t disable protections to force mining."
       ],
       "fr": [
         "Le Gamma chauffe ou ne démarre pas le minage.",
@@ -329,7 +329,7 @@
     {
       "en": [
         "Should I use stable or beta?",
-        "Stable is recommended for everyday use. Beta is an explicit opt-in for newer or experimental changes. Both use signature checks and trial/rollback protection. Before changing channels, save a backup and keep a recovery path for your exact board."
+        "Stable is the one we recommend for everyday use. Beta is an opt-in for newer or experimental changes. Both use signature checks and trial/rollback protection. Before switching channels, save a backup and make sure you have a way to recover your exact board."
       ],
       "fr": [
         "Faut-il choisir stable ou bêta ?",
