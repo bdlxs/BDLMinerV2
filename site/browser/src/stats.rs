@@ -550,6 +550,14 @@ fn points(data: &Value) -> Vec<(f64, Option<f64>)> {
     points.sort_by(|a, b| a.0.total_cmp(&b.0));
     points
 }
+fn miners(data: &Value) -> Vec<(f64, f64)> {
+    data["recent"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|p| Some((p["at"].as_f64()?, finite(&p["miners"])?.round())))
+        .collect()
+}
 fn history(s: &State) {
     if get("cryptoChart").is_none() {
         return;
@@ -590,7 +598,19 @@ fn history(s: &State) {
         }
     }
     html("hero-network-spark",&format!("<path class=\"hero-spark-grid\" d=\"M0 25H260M0 60H260M0 95H260\"/><path class=\"hero-spark-under\" d=\"{path}\"/><path class=\"hero-spark-line\" d=\"{path}\"/>"));
-    let drawn = chart::render("cryptoChart", &points, 750000.0);
+    let miners = miners(data);
+    let cursor = s
+        .inspect
+        .and_then(|i| points.iter().filter(|p| p.1.is_some()).nth(i).map(|p| p.0));
+    let drawn = chart::render(
+        "cryptoChart",
+        &points,
+        750000.0,
+        Some(chart::History {
+            miners: &miners,
+            cursor,
+        }),
+    );
     hidden("home-history-empty", drawn);
     text(
         "home-history-empty",
@@ -728,8 +748,14 @@ fn inspect(index: usize) {
                 &json!(stamp),
                 json!({"day":"2-digit","month":"short","hour":"2-digit","minute":"2-digit"}),
             ) + " · "
-                + &rate(value)),
+                + &rate(value)
+                + &miners(data)
+                    .iter()
+                    .find(|p| p.0 == *time)
+                    .map(|p| format!(" · {} {}", p.1, tr("mineurs", "miners")))
+                    .unwrap_or_default()),
         );
+        history(s);
     });
 }
 pub fn init() {
@@ -849,7 +875,17 @@ pub fn init() {
         inspect(index);
     });
     on_id("cryptoChart", "blur", |_| {
-        with(|s| s.inspect = None);
+        with(|s| {
+            s.inspect = None;
+            history(s);
+        });
+        text("home-history-inspect", "");
+    });
+    on_id("cryptoChart", "mouseleave", |_| {
+        with(|s| {
+            s.inspect = None;
+            history(s);
+        });
         text("home-history-inspect", "");
     });
     on_id("cryptoChart", "mousemove", |event| {
@@ -857,18 +893,28 @@ pub fn init() {
             (event.dyn_ref::<web_sys::MouseEvent>(), get("cryptoChart"))
         {
             let rect = canvas.get_bounding_client_rect();
-            let ratio = ((f64::from(mouse.client_x()) - rect.left() - 58.0)
-                / (rect.width() - 70.0).max(1.0))
+            let ratio = ((f64::from(mouse.client_x()) - rect.left() - chart::PLOT_LEFT)
+                / (rect.width() - chart::PLOT_LEFT - 12.0).max(1.0))
             .clamp(0.0, 1.0);
-            let mut count = 0;
+            // Nearest reading in time: unreported periods keep their width.
+            let mut index = None;
             with(|s| {
-                count = s
-                    .summary
-                    .as_ref()
-                    .map(|d| points(d).iter().filter(|p| p.1.is_some()).count())
-                    .unwrap_or(0)
+                let Some(data) = &s.summary else { return };
+                let points = points(data);
+                let (Some(first), Some(last)) = (points.first(), points.last()) else {
+                    return;
+                };
+                let at = first.0 + ratio * (last.0 - first.0);
+                index = points
+                    .iter()
+                    .filter(|p| p.1.is_some())
+                    .enumerate()
+                    .min_by(|a, b| (a.1 .0 - at).abs().total_cmp(&(b.1 .0 - at).abs()))
+                    .map(|(i, _)| i);
             });
-            inspect((ratio * count.saturating_sub(1) as f64).round() as usize);
+            if let Some(index) = index {
+                inspect(index);
+            }
         }
     });
     if active() {
