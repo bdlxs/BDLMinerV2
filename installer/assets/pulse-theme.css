@@ -173,7 +173,7 @@ button, input, select, textarea { font-family: var(--font); }
 .activity-panel .panel-heading h3, .pulse-history-heading h2 { color: var(--fg); font-size: 20px; font-weight: 600; text-transform: none; letter-spacing: -.02em; }
 .chart-area { min-height: 360px; padding: 12px 28px 28px; }
 #hash-chart { height: 310px; }
-.pulse-chart-frame { position: relative; width: 100%; min-width: 0; height: 340px; }
+.pulse-chart-frame { position: relative; width: 100%; min-width: 0; height: 430px; }
 .pulse-chart-frame canvas { max-width: 100%; width: 100% !important; height: 100% !important; }
 .pulse-chart-frame > [hidden] { display: none !important; }
 .pulse-chart-section { padding-block: 24px 56px; }
@@ -185,6 +185,7 @@ button, input, select, textarea { font-family: var(--font); }
 .pulse-history-status .live { display: inline-flex; align-items: center; gap: 8px; color: var(--good); }
 .pulse-history-status .live.is-stale { color: var(--label); }
 .pulse-chart-caption { color: var(--label); font-size: 12px; margin: 16px 0 0; }
+#home-history-inspect { min-height: 1.5em; margin-top: 4px; }
 .pulse-chart-empty { display: grid; place-items: center; min-height: 300px; margin: 0; color: var(--label); font-size: 14px; text-align: center; }
 .pulse-chart-empty[hidden] { display: none; }
 .ticker-panel { position: relative; margin-top: 0; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
@@ -275,7 +276,7 @@ table.market td, .miners-table td { color: var(--text); }
   .heading-actions { flex-wrap: wrap; }
   .section-heading { gap: 16px; }
   .pulse-history-card { padding: 22px 18px; }
-  .pulse-chart-frame { height: 300px; }
+  .pulse-chart-frame { height: 380px; }
   .chart-area { padding-inline: 18px; min-height: 310px; }
   .pulse-chart-section { padding-bottom: 24px; }
   .public-performance { padding: 22px 18px; }
