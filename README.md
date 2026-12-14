@@ -1,7 +1,6 @@
 # BDLMiner V2
 
 [![Install BDLMinerV2](https://img.shields.io/badge/INSTALL-BDLMinerV2-f7931a?style=for-the-badge&logo=espressif&logoColor=white)](https://miner.bdl-pool.com/flash.html)
-
 [![Stable v2.6.10](https://img.shields.io/badge/STABLE-v2.6.10-2ea44f?style=for-the-badge)](https://commons.fjord.host/chauvecrane2/BDLMinerV2/releases/tag/v2.6.10)
 
 **[Install it from your browser (Chrome / Edge)](https://miner.bdl-pool.com/flash.html)** · **[Stable v2.6.10 release](https://commons.fjord.host/chauvecrane2/BDLMinerV2/releases/tag/v2.6.10)** · [Installation guide](docs/guide.md#install-a-release-no-build-tools)
