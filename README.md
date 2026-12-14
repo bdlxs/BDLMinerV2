@@ -113,7 +113,7 @@ Firmware v2.6.3 already sends public anonymous statistics to Supabase, but it st
 
 [Discord](https://discord.gg/S8kSgD6Xe9) ·
 [Report a bug](https://commons.fjord.host/chauvecrane2/BDLMinerV2/issues/new) ·
-[Support BDLMiner](https://github.com/sponsors/bdlglua)
+[Support BDLMiner](https://ko-fi.com/bdlminer)
 
 Free software under the **[GNU GPL v3.0](LICENSE)**.
 [Credits and upstream projects](docs/credits.md).
