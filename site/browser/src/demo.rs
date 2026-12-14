@@ -270,7 +270,7 @@ fn history(s: &State) {
         .enumerate()
         .map(|(i, v)| (end - (selected.len() - 1 - i) as f64 * 300000.0, v.as_f64()))
         .collect::<Vec<_>>();
-    chart::render("demo-chart", &points, 750000.0);
+    chart::render("demo-chart", &points, 750000.0, None);
     let sum = selected.iter().filter_map(Value::as_f64).sum::<f64>();
     let min = selected
         .iter()
@@ -624,7 +624,7 @@ fn hub_history() {
             )
         })
         .collect::<Vec<_>>();
-    chart::render("chart", &points, 750000.0);
+    chart::render("chart", &points, 750000.0, None);
     text("history-info", &t("Gaps mark missing readings or reboots."));
 }
 const LOG:&str="12:00:00 [boot] BDLMiner V2 · DEMO\n12:00:01 [wifi] Demo Wi-Fi connected\n12:00:02 [pool] Stratum V2 (Noise) connected\n12:00:30 [stats] 1005 kH/s · fictional demo readings\n";
