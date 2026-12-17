@@ -32,8 +32,6 @@ nav .wrap{display:flex;align-items:center;gap:20px;height:70px}
 .links a,.site-more summary{color:var(--text);text-decoration:none;font-size:15px;font-weight:500;padding:8px 12px;border-radius:10px}
 .links a:hover,.site-more summary:hover{color:var(--fg);background:var(--panel2)}
 .links a[aria-current=page],.site-more[data-current=true]>summary{color:#fff;background:var(--primary)}
-.links a.nav-flash{background:var(--primary);color:#fff;font-weight:600;padding:9px 20px;margin-left:8px;border-radius:90px}
-.links a.nav-flash:hover{background:var(--primary-hover)}
 .site-more{position:relative}
 .site-more summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:6px}
 .site-more summary::-webkit-details-marker{display:none}
@@ -53,7 +51,6 @@ nav .wrap{display:flex;align-items:center;gap:20px;height:70px}
  .links{display:none;position:absolute;top:70px;left:0;right:0;flex-direction:column;align-items:stretch;gap:2px;margin:0;background:var(--bg2);border-bottom:1px solid var(--border);padding:10px 24px 18px;max-height:calc(100dvh - 70px);overflow:auto;box-shadow:var(--shadow)}
  .links.open{display:flex}
  .links a,.site-more summary{padding:12px 10px;font-size:16px}
- .links a.nav-flash{margin:10px 0 0;text-align:center;padding:13px}
  .site-more{width:100%}
  .site-more-menu{position:static;min-width:0;margin:4px 0 8px 10px;border:0;border-left:2px solid var(--border);border-radius:0;box-shadow:none;padding:0 0 0 8px;background:none}
  .links .site-more-menu a{font-size:15px}}
@@ -361,8 +358,6 @@ nav{background:var(--bg);backdrop-filter:none;border-bottom-color:var(--border)}
 .brand svg g{fill:var(--accent)}
 .brand b{color:var(--accent)}
 .links a[aria-current=page],.site-more[data-current=true]>summary{color:var(--on-accent);background:var(--grad);box-shadow:0 0 22px color-mix(in srgb,var(--accent) 18%,transparent)}
-.links a.nav-flash{color:var(--on-accent);background:var(--grad);border-radius:12px;box-shadow:0 0 24px color-mix(in srgb,var(--accent) 18%,transparent)}
-.links a.nav-flash:hover{background:var(--primary-hover)}
 .site-more-menu{backdrop-filter:blur(20px)}
 .btn{color:var(--on-accent);background:var(--grad);border-radius:12px;box-shadow:0 8px 26px color-mix(in srgb,var(--accent) 15%,transparent);transition:transform .18s ease,box-shadow .18s ease,background .18s ease}
 .btn:hover{color:var(--on-accent);background:var(--grad);transform:translateY(-2px);box-shadow:0 12px 30px color-mix(in srgb,var(--accent) 25%,transparent)}
