@@ -47,3 +47,5 @@ bdlminer-data/
 config.yml
 .wrangler/
 runner.log
+
+/dist-local/
