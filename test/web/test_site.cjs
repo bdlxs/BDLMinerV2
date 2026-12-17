@@ -331,7 +331,7 @@ async function main(){
   await page.goto(url+'/remote.html');await page.evaluate(()=>{localStorage.setItem('lang','en');localStorage.removeItem('bdl-remote-address')});await page.reload();
   await page.locator('#rm-login-form').waitFor();
   assert.equal(await page.locator('body').getAttribute('data-page'),'remote');
-  assert.equal(await page.locator('#nav-more a[href="remote.html"]').count(),1,'My miners is in the shared navigation');
+  assert.equal(await page.locator('#site-links > a[href="remote.html"]').count(),1,'My miners is in the shared navigation');
   assert.equal(await page.locator('meta[name="referrer"]').getAttribute('content'),'no-referrer');
   assert.equal(await page.locator('#rm-login h2').textContent(),'See your miners');
   assert.equal(await page.locator('.remote-total').isVisible(),false,'an empty total must not reserve space before login');
