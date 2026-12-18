@@ -70,10 +70,24 @@ pub trait Network: Send + Sync {
     fn random(&self, out: &mut [u8]);
 }
 
+/// Free heap by kind of memory (bytes), for diagnostics.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct HeapDetail {
+    pub internal_free: u32,
+    pub internal_largest: u32,
+    pub internal_min_free: u32,
+    pub psram_free: u32,
+    pub psram_largest: u32,
+}
+
 /// Values the dashboard shows about the device itself.
 pub trait SystemInfo: Send + Sync {
     fn free_heap(&self) -> u32 {
         0
+    }
+    /// Internal RAM and PSRAM separately (zeros where unknown).
+    fn heap_detail(&self) -> HeapDetail {
+        HeapDetail::default()
     }
     fn max_alloc(&self) -> u32 {
         0
@@ -190,7 +204,7 @@ pub fn transport_agent() -> &'static str {
 }
 
 pub fn native_user_agent() -> String {
-    format!("BDLMinerV2/{FW_VERSION}")
+    format!("BDLMinerV3/{FW_VERSION}")
 }
 
 /// An in-memory `Storage` for tests and the host build.

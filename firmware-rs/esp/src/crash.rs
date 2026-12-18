@@ -83,10 +83,10 @@ pub fn begin(app: &App) {
         // The dump survives updates: addresses only mean something to its own build.
         let mut running = [0 as c_char; 65];
         let earlier = unsafe { esp_app_get_elf_sha256(running.as_mut_ptr(), running.len()) } > 0
-            && running[..16].iter().zip(s.app_elf_sha256.iter()).any(|(a, b)| *a as u8 != *b);
+            && running[..16].iter().zip(s.app_elf_sha256.iter()).any(|(a, b)| *a != *b);
         let task =
             unsafe { CStr::from_ptr(s.exc_task.as_ptr()) }.to_string_lossy().chars().take(16).collect::<String>();
-        let abort_at = panic_abort as usize as u32;
+        let abort_at = panic_abort as *const () as usize as u32;
         let aborted = !earlier && s.exc_pc >= abort_at && s.exc_pc < abort_at + 0x40;
         #[cfg(target_arch = "xtensa")]
         let likely_abort = earlier && s.ex_info.exc_cause == 29 && s.ex_info.exc_vaddr == 0;

@@ -22,15 +22,15 @@ mod hwsha;
 #[cfg(all(feature = "display", not(feature = "m5stack")))]
 mod lcd;
 #[cfg(feature = "m5stickc-plus2")]
-mod m5stickc;
+use bdlminer_esp::m5stickc;
 #[cfg(feature = "nerdnos")]
 mod nerdnos;
 mod nvs;
 #[cfg(any(feature = "gamma601", feature = "nerdnos", feature = "display"))]
-mod periph;
+use bdlminer_esp::periph;
 mod portal;
-mod system;
-mod wifi;
+use bdlminer_esp::system;
+use bdlminer_esp::wifi;
 
 use std::sync::{Arc, Mutex};
 use std::thread;
@@ -240,6 +240,168 @@ fn clock_from_pool(app: &App) {
     }
 }
 
+/// V17.0 diagnostics: which cores run a Scrypt worker, chosen when building
+/// with BDL_SCRYPT_CORES: "1" (Core 1 only), "0" (Core 0 only), or unset /
+/// "dual" (both, the normal firmware). Any other value fails the build.
+#[cfg(not(any(feature = "gamma601", feature = "nerdnos")))]
+const SCRYPT_CORES_MODE: u8 = {
+    match option_env!("BDL_SCRYPT_CORES") {
+        None => 2,
+        Some(value) => match value.as_bytes() {
+            b"1" => 1,
+            b"0" => 0,
+            b"dual" | b"" => 2,
+            _ => panic!("BDL_SCRYPT_CORES must be 0, 1 or dual"),
+        },
+    }
+};
+
+/// V17.1 experiment: milliseconds the second Scrypt worker waits, after the
+/// first job is available, before its first batch (BDL_SCRYPT_STAGGER_MS at
+/// build time, 0 to 1000; unset = 0, the normal firmware). Both workers wait
+/// for that job on the same 1 ms poll, so the offset is not lost in
+/// `run_worker`'s 100 ms wait. Later reconnections are not staggered.
+#[cfg(not(any(feature = "gamma601", feature = "nerdnos")))]
+const SCRYPT_STAGGER_MS: u32 = {
+    match option_env!("BDL_SCRYPT_STAGGER_MS") {
+        None => 0,
+        Some(value) => {
+            let digits = value.as_bytes();
+            assert!(!digits.is_empty() && digits.len() <= 4, "BDL_SCRYPT_STAGGER_MS: 0 to 1000");
+            let mut ms = 0u32;
+            let mut i = 0;
+            while i < digits.len() {
+                let d = digits[i];
+                assert!(d.is_ascii_digit(), "BDL_SCRYPT_STAGGER_MS: digits only");
+                ms = ms * 10 + (d - b'0') as u32;
+                i += 1;
+            }
+            assert!(ms <= 1000, "BDL_SCRYPT_STAGGER_MS: 0 to 1000");
+            ms
+        }
+    }
+};
+
+/// V17.3: lookup gap of the Scrypt work area in internal SRAM, per core,
+/// chosen at build time: BDL_SCRYPT_SRAM_GAP_CORE1 / _CORE0 = 2, 4, 8 or 16
+/// (one ROMix block in k kept: 64, 32, 16 or 8 KiB). Unset or "psram": the
+/// full 128 KiB from the heap (PSRAM), the normal firmware. Stored as log2(k),
+/// 0 for PSRAM.
+#[cfg(not(any(feature = "gamma601", feature = "nerdnos")))]
+const fn sram_gap_from_env(value: Option<&str>) -> u32 {
+    match value {
+        None => 0,
+        Some(value) => match value.as_bytes() {
+            b"" | b"psram" => 0,
+            b"2" => 1,
+            b"4" => 2,
+            b"8" => 3,
+            b"16" => 4,
+            _ => panic!("BDL_SCRYPT_SRAM_GAP_CORE*: psram, 2, 4, 8 or 16"),
+        },
+    }
+}
+
+#[cfg(not(any(feature = "gamma601", feature = "nerdnos")))]
+const SCRYPT_SRAM_GAP_CORE1: u32 = sram_gap_from_env(option_env!("BDL_SCRYPT_SRAM_GAP_CORE1"));
+#[cfg(not(any(feature = "gamma601", feature = "nerdnos")))]
+const SCRYPT_SRAM_GAP_CORE0: u32 = sram_gap_from_env(option_env!("BDL_SCRYPT_SRAM_GAP_CORE0"));
+
+/// Internal RAM the firmware must still have free in operation once a
+/// Scrypt work area is taken from it: WiFi's dynamic receive buffers alone
+/// may take 32 x 1.6 KiB in a burst. V17.0 ran with ~103 KiB free.
+#[cfg(not(any(feature = "gamma601", feature = "nerdnos")))]
+const SRAM_MIN_OPERATING_FREE: usize = 64 * 1024;
+/// Internal RAM the tasks started after the workers (pool, screen, web
+/// server, mDNS...) took in V17.0: 183 KiB free before the workers, 103 KiB
+/// once everything ran, two worker stacks included. Plus the HTTPS task
+/// (notifications, statistics, updates: 14 KiB stack), paused in V17.0.
+#[cfg(not(any(feature = "gamma601", feature = "nerdnos")))]
+const SRAM_LATER_TASKS: usize = (56 + 14) * 1024;
+/// One Scrypt worker's 12 KiB stack and task block (13 KiB measured).
+#[cfg(not(any(feature = "gamma601", feature = "nerdnos")))]
+const SRAM_WORKER_TASK: usize = 13 * 1024;
+
+/// V17.3: a lookup-gap Scrypt engine on internal SRAM, or None (logged) when
+/// the internal RAM left in operation would fall under
+/// [`SRAM_MIN_OPERATING_FREE`]: the caller then uses PSRAM. `workers_left`
+/// counts the worker tasks still to start, this one included.
+#[cfg(not(any(feature = "gamma601", feature = "nerdnos")))]
+fn sram_scrypt_engine(
+    app: &App,
+    kind: &str,
+    gap_log2: u32,
+    workers_left: usize,
+) -> Option<bdlminer_app::miner::ScryptEngine> {
+    use bdlminer_app::miner::{ForeignScratch, ScryptEngine};
+    use esp_idf_svc::sys::{
+        heap_caps_aligned_alloc, heap_caps_free, heap_caps_get_free_size, heap_caps_get_largest_free_block,
+        MALLOC_CAP_8BIT, MALLOC_CAP_INTERNAL,
+    };
+
+    unsafe fn free_sram(ptr: *mut u32) {
+        heap_caps_free(ptr.cast());
+    }
+
+    let words = bdlminer_core::scrypt::scratch_words_for_gap(gap_log2);
+    let bytes = words * 4;
+    let caps = MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT;
+    let (free, largest) = unsafe { (heap_caps_get_free_size(caps), heap_caps_get_largest_free_block(caps)) };
+    let later = bytes + SRAM_LATER_TASKS + workers_left * SRAM_WORKER_TASK;
+    let operating = free.saturating_sub(later);
+    if operating < SRAM_MIN_OPERATING_FREE || largest < bytes {
+        app.log(&format!(
+            "[scrypt] {kind}: {} KiB of SRAM refused (internal {} KiB free, block {} KiB, ~{} KiB would stay free in operation, {} KiB needed): PSRAM instead",
+            bytes / 1024,
+            free / 1024,
+            largest / 1024,
+            operating / 1024,
+            SRAM_MIN_OPERATING_FREE / 1024
+        ));
+        return None;
+    }
+
+    // 32-byte aligned like the PSRAM area.
+    let Some(ptr) = core::ptr::NonNull::new(unsafe { heap_caps_aligned_alloc(32, bytes, caps) }.cast::<u32>()) else {
+        app.log(&format!("[scrypt] {kind}: SRAM allocation of {} KiB failed: PSRAM instead", bytes / 1024));
+        return None;
+    };
+    // SAFETY: `ptr` holds `bytes` writable bytes, zeroed here so that the
+    // words are initialised; `free_sram` releases them with the heap that
+    // gave them, and nothing else keeps the pointer.
+    let scratch = unsafe {
+        core::ptr::write_bytes(ptr.as_ptr(), 0, words);
+        ForeignScratch::new(ptr, words, free_sram)
+    };
+    match ScryptEngine::from_foreign(scratch, gap_log2) {
+        Ok(engine) => {
+            app.log(&format!(
+                "[scrypt] {kind}: {} KiB of SRAM taken, ~{} KiB expected free in operation",
+                bytes / 1024,
+                operating / 1024
+            ));
+            Some(engine)
+        }
+        Err(reason) => {
+            app.log(&format!("[scrypt] {kind}: SRAM engine refused ({reason}): PSRAM instead"));
+            None
+        }
+    }
+}
+
+/// "128 KiB PSRAM" or "32 KiB SRAM, lookup gap 4", from the area's address.
+#[cfg(not(any(feature = "gamma601", feature = "nerdnos")))]
+fn scratch_description(engine: &bdlminer_app::miner::ScryptEngine) -> String {
+    let addr = engine.scratch_addr();
+    // ESP32 external RAM data window.
+    let region = if (0x3F80_0000..0x3FC0_0000).contains(&addr) { "PSRAM" } else { "SRAM" };
+    let mut text = format!("{} KiB {region}", engine.scratch_bytes() / 1024);
+    if engine.gap_log2() != 0 {
+        text.push_str(&format!(", lookup gap {}", 1u32 << engine.gap_log2()));
+    }
+    text
+}
+
 fn spawn_pinned(
     name: &'static [u8],
     core: Core,
@@ -338,7 +500,7 @@ fn main() -> anyhow::Result<()> {
     let saved = wifi::saved_station();
     wifi.set_configuration(&Wifi::Client(wifi::station_config()))?;
     if let Ok(name) = std::ffi::CString::new(app.hostname.clone()) {
-        let netif = unsafe { esp_idf_svc::sys::esp_netif_get_handle_from_ifkey(b"WIFI_STA_DEF\0".as_ptr().cast()) };
+        let netif = unsafe { esp_idf_svc::sys::esp_netif_get_handle_from_ifkey(c"WIFI_STA_DEF".as_ptr()) };
         if !netif.is_null() {
             unsafe { esp_idf_svc::sys::esp_netif_set_hostname(netif, name.as_ptr()) };
         }
@@ -385,11 +547,182 @@ fn main() -> anyhow::Result<()> {
     app.miner.load_stats();
     // ASIC boards: the chip mines, through its Rust driver.
     #[cfg(any(feature = "gamma601", feature = "nerdnos"))]
-    if !asic::start(app.clone()) {
+    if app.miner.algo() == bdlminer_core::work::Algo::Scrypt {
+        app.log("[miner] Scrypt is not supported by this SHA-256d ASIC board");
+    } else if !asic::start(app.clone()) {
         app.log("[miner] ASIC task could not start");
     }
     #[cfg(not(any(feature = "gamma601", feature = "nerdnos")))]
     {
+        if app.miner.algo() == bdlminer_core::work::Algo::Scrypt {
+            use bdlminer_app::miner::ScryptEngine;
+
+            #[cfg(any(esp32, esp32s3))]
+            let cores: &[Core] = match SCRYPT_CORES_MODE {
+                1 => &[Core::Core1],
+                0 => &[Core::Core0],
+                _ => &[Core::Core1, Core::Core0],
+            };
+
+            #[cfg(not(any(esp32, esp32s3)))]
+            let cores: &[Core] = &[Core::Core0];
+
+            app.log(&format!(
+                "[scrypt] V17.0 worker mode: {}",
+                match SCRYPT_CORES_MODE {
+                    1 => "core1-only (diagnostic build)",
+                    0 => "core0-only (diagnostic build)",
+                    _ => "dual",
+                }
+            ));
+            if SCRYPT_STAGGER_MS != 0 {
+                app.log(&format!(
+                    "[scrypt] V17.1 start stagger: {SCRYPT_STAGGER_MS} ms (experimental build)"
+                ));
+            }
+
+            for (i, &core) in cores.iter().enumerate() {
+                // Named by core, as in the dual build, so that per-worker
+                // figures compare across the V17.0 modes.
+                let on_core1 = matches!(core, Core::Core1);
+                let kind = if on_core1 { "scrypt0" } else { "scrypt1" };
+
+                // V17.3: a lookup-gap work area in internal SRAM when this
+                // build asks for one and the heap can spare it; otherwise
+                // the full 128 KiB from the heap (PSRAM), as before.
+                let gap = if on_core1 { SCRYPT_SRAM_GAP_CORE1 } else { SCRYPT_SRAM_GAP_CORE0 };
+                let sram = if gap != 0 {
+                    sram_scrypt_engine(&app, kind, gap, cores.len() - i)
+                } else {
+                    None
+                };
+                let mut hasher = match sram {
+                    Some(hasher) => hasher,
+                    None => match ScryptEngine::try_new() {
+                        Ok(hasher) => hasher,
+                        Err(_) => {
+                            app.log("[miner] Not enough heap for Scrypt worker");
+                            break;
+                        }
+                    },
+                };
+                let area = scratch_description(&hasher);
+
+                // Every worker is tested through its own code path (V17.3:
+                // the engines may differ).
+                app.log(&format!("[scrypt] Running cryptographic self-test ({kind}, {area})"));
+
+                match hasher.self_test() {
+                    Ok(()) => {
+                        app.log("[scrypt] Native rotations: PASS");
+                        app.log("[scrypt] Salsa20/8 RFC7914: PASS");
+                        app.log("[scrypt] Scrypt RFC7914: PASS");
+                        app.log("[scrypt] Litecoin genesis PoW: PASS");
+                    }
+                    Err(reason) => {
+                        app.log(&format!(
+                            "[scrypt] SELF-TEST FAILED: {reason}"
+                        ));
+                        app.log("[miner] Scrypt mining disabled");
+                        break;
+                    }
+                }
+
+                #[cfg(target_arch = "xtensa")]
+                if i == 0 {
+                    match hasher.profile_cycles() {
+                        None => app.log("[profile] skipped: lookup-gap engine (needs the full 128 KiB)"),
+                        Some(first) => {
+                            app.log("[profile] Xtensa V9");
+
+                            let mut samples = [first; 7];
+
+                            for sample in samples.iter_mut().skip(1) {
+                                *sample = hasher.profile_cycles().unwrap_or(first);
+                            }
+
+                            let mut p = [0u32; 7];
+
+                            for metric in 0..7 {
+                                let mut values =
+                                    samples.map(|sample| sample[metric]);
+
+                                values.sort_unstable();
+
+                                p[metric] = values[3];
+
+                                app.log(&format!(
+                                    "[profile] metric {metric}: min={} median={} max={}",
+                                    values[0],
+                                    values[3],
+                                    values[6]
+                                ));
+                            }
+
+                            let labels = [
+                                "Salsa20/8",
+                                "BlockMix",
+                                "HMAC + PBKDF2 initial",
+                                "ROMix fill",
+                                "ROMix random",
+                                "PBKDF2 final",
+                                "Scrypt total",
+                            ];
+
+                            for (label, cycles) in
+                                labels.iter().zip(p)
+                            {
+                                app.log(&format!(
+                                    "[profile] {label}: {cycles} cycles"
+                                ));
+                            }
+
+                            app.log("[profile] Complete");
+                        }
+                    }
+                }
+
+                let Some(engine) = app.miner.register_engine(kind) else {
+                    break;
+                };
+
+                let miner = app.miner.clone();
+                let hasher_addr = hasher.scratch_addr();
+
+                let options = WorkerOptions {
+                    owns_core: false,
+                    pause: Duration::from_millis(1),
+                };
+
+                let name: &'static [u8] = if on_core1 {
+                    b"scrypt0\0"
+                } else {
+                    b"scrypt1\0"
+                };
+
+                // V17.1: the second worker starts SCRYPT_STAGGER_MS later.
+                let stagger = Duration::from_millis((SCRYPT_STAGGER_MS * i as u32) as u64);
+
+                if spawn_pinned(name, core, 1, 12 * 1024, move || {
+                    if SCRYPT_STAGGER_MS != 0 {
+                        while !miner.stopping() && !miner.board_valid() {
+                            thread::sleep(Duration::from_millis(1));
+                        }
+                        thread::sleep(stagger);
+                    }
+                    run_worker(&miner, engine, &mut hasher, options);
+                }) {
+                    app.log(&format!(
+                        "[miner] {kind} started on {core:?} ({area} at {:p})",
+                        hasher_addr as *const u8
+                    ));
+                    app.log(&format!("[mem] {}", system::memory()));
+                } else {
+                    app.log(&format!("[miner] {kind} task could not start"));
+                    break;
+                }
+            }
+        } else {
         let caps = {
             let app = app.clone();
             hwsha::init(move |line| app.log(line))
@@ -425,6 +758,7 @@ fn main() -> anyhow::Result<()> {
                 app.log("[miner] engine=fill: a second work in the idle cycles of miner0");
             }
         }
+        }
     }
     // MQTT for Home Assistant, when a broker is set.
     if !settings.mqtt_host.is_empty() {
@@ -449,7 +783,6 @@ fn main() -> anyhow::Result<()> {
     }
     {
         let app = app.clone();
-        // Notifications and the anonymous statistics report share one HTTPS task.
         // Notifications, the anonymous statistics report and GitHub updates
         // share one HTTPS task (one TLS connection at a time).
         spawn_pinned(b"notify\0", Core::Core0, 1, 14 * 1024, move || {

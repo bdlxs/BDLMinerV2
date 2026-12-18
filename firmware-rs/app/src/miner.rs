@@ -9,9 +9,10 @@ use std::time::Duration;
 
 use bdlminer_core::coin::Coin;
 use bdlminer_core::safety::{self, SafetyLease};
+use bdlminer_core::scrypt;
 use bdlminer_core::sha256::sha256d;
 use bdlminer_core::stratum::{RejectReason, Share, ShareAck};
-use bdlminer_core::work::{self, Job, Work};
+use bdlminer_core::work::{self, Algo, Job, Work};
 
 use crate::platform::{Clock, Storage, CLOCK_SET};
 use crate::settings::crc32;
@@ -129,6 +130,55 @@ pub struct Profile {
     pub rest_ms: u64,
     pub waiting_ms: u64,
     pub paused_ms: u64,
+    /// V17.0 diagnostics (engines with a cycle counter): core cycles spent in
+    /// batches, and the hashes they made.
+    pub cycles: u64,
+    pub cycle_hashes: u64,
+    /// Fewest cycles per hash over one batch (0: none yet).
+    pub min_batch_cycles_per_hash: u32,
+    /// Sampled hashes with phase timings, their summed and fewest cycles.
+    pub phase_samples: u64,
+    pub pbkdf2_cycles: u64,
+    pub fill_cycles: u64,
+    pub random_cycles: u64,
+    pub fill_min: u32,
+    pub random_min: u32,
+}
+
+impl Profile {
+    fn add_cycles(&mut self, c: &CycleSample) {
+        if c.hashes == 0 {
+            return;
+        }
+        self.cycles += c.cycles;
+        self.cycle_hashes += c.hashes as u64;
+        let per_hash = (c.cycles / c.hashes as u64).min(u32::MAX as u64) as u32;
+        if self.min_batch_cycles_per_hash == 0 || per_hash < self.min_batch_cycles_per_hash {
+            self.min_batch_cycles_per_hash = per_hash;
+        }
+        if let Some(ph) = c.phases {
+            self.phase_samples += 1;
+            self.pbkdf2_cycles += ph.pbkdf2 as u64;
+            self.fill_cycles += ph.fill as u64;
+            self.random_cycles += ph.random as u64;
+            if self.fill_min == 0 || ph.fill < self.fill_min {
+                self.fill_min = ph.fill;
+            }
+            if self.random_min == 0 || ph.random < self.random_min {
+                self.random_min = ph.random;
+            }
+        }
+    }
+}
+
+/// What an engine measured over its last batch (V17.0 diagnostics).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct CycleSample {
+    /// Core cycles over the whole batch (preemption and interrupts included).
+    pub cycles: u64,
+    pub hashes: u32,
+    /// Phase timings of one sampled hash of the batch.
+    pub phases: Option<scrypt::PhaseCycles>,
 }
 
 /// Lifetime statistics, also the backup format.
@@ -302,6 +352,7 @@ pub struct Miner {
     ota_busy: AtomicBool,
     stop: AtomicBool,
     engines: AtomicU8,
+    algo: AtomicU8,
     log: Box<dyn Fn(&str) + Send + Sync>,
 }
 
@@ -315,6 +366,7 @@ impl Miner {
         let now = clock.millis();
         Arc::new(Miner {
             coin,
+            algo: AtomicU8::new(coin.algo() as u8),
             board: Mutex::new(Board { job: Job::default(), extranonce2: 0 }),
             board_valid: AtomicBool::new(false),
             board_seq: AtomicU32::new(0),
@@ -387,6 +439,16 @@ impl Miner {
 
     fn unix_time(&self) -> u32 {
         self.clock.unix_time().filter(|&t| t > CLOCK_SET).unwrap_or(0)
+    }
+
+    /// The proof of work the miner's works are built for.
+    pub fn algo(&self) -> Algo {
+        Algo::from_id(self.algo.load(Ordering::Relaxed))
+    }
+
+    /// Chooses the proof of work of the next works; call before publishing jobs.
+    pub fn set_algo(&self, algo: Algo) {
+        self.algo.store(algo as u8, Ordering::Relaxed);
     }
 
     pub fn coin(&self) -> Coin {
@@ -509,7 +571,7 @@ impl Miner {
         let seq = self.board_seq();
         let counter = board.extranonce2;
         board.extranonce2 = board.extranonce2.wrapping_add(1);
-        let work = work::build(&board.job, counter);
+        let work = work::build_for(&board.job, counter, self.algo());
         Some((
             MiningWork {
                 work,
@@ -552,7 +614,7 @@ impl Miner {
 
     /// A nonce whose hash passed an engine's filter.
     pub fn on_candidate(&self, nonce: u32, hash: &[u8; 32], w: &MiningWork) {
-        let d = work::hash_difficulty(hash);
+        let d = work::hash_difficulty_for(w.work.algo, hash);
         let when = if d > self.inner().top[TOP_SHARES - 1].difficulty { self.unix_time() } else { 0 };
         {
             let mut inner = self.inner();
@@ -786,6 +848,10 @@ impl Miner {
     }
     pub fn engine_rate(&self, i: usize) -> f64 {
         self.inner().engine_rate.get(i).copied().unwrap_or(0.0)
+    }
+    /// Hashes engine `i` counted since boot, read live (not at the tick).
+    pub fn engine_hashes(&self, i: usize) -> u64 {
+        self.hashes.get(i).map_or(0, |h| h.get())
     }
     pub fn total_hashes(&self) -> u64 {
         self.inner().total_hashes
@@ -1285,6 +1351,10 @@ pub trait Engine {
     fn batch(&mut self, miner: &Miner, work: &MiningWork, first: u32, left: u32) -> u32;
     /// Paused or without work: release whatever `batch` may hold.
     fn idle(&mut self) {}
+    /// Cycles of the last batch, for engines that count them.
+    fn take_cycles(&mut self) -> Option<CycleSample> {
+        None
+    }
 }
 
 /// The portable kernel over nonces `first..first + BATCH_SW`.
@@ -1300,6 +1370,208 @@ impl Engine for SoftwareEngine {
         }
         BATCH_SW
     }
+}
+
+/// Scrypt hashes between two looks at the job board.
+/// V15.1: reduce scheduling and accounting overhead.
+/// Divides 2^32 like `BATCH_SW`.
+pub const BATCH_SCRYPT: u32 = 16;
+
+/// Scrypt hashes under this difficulty are not reported: like the SHA-256d
+/// kernel's quick filter, it keeps the best-difficulty statistics and spares the
+/// share queue.
+pub const SCRYPT_BEST_DIFF_FILTER: f64 = 0.000001;
+
+/// A Scrypt work area lent by the platform (internal SRAM on an ESP32),
+/// released with the platform's own function when the engine is dropped.
+pub struct ForeignScratch {
+    ptr: core::ptr::NonNull<u32>,
+    words: usize,
+    free: unsafe fn(*mut u32),
+}
+
+// SAFETY: the area is owned by this value alone; nothing else aliases it.
+unsafe impl Send for ForeignScratch {}
+
+impl ForeignScratch {
+    /// # Safety
+    /// `ptr` points to `words` initialised, writable, 4-byte aligned u32
+    /// that nothing else uses, and `free(ptr)` releases them exactly once.
+    pub unsafe fn new(ptr: core::ptr::NonNull<u32>, words: usize, free: unsafe fn(*mut u32)) -> Self {
+        Self { ptr, words, free }
+    }
+
+    fn as_mut_slice(&mut self) -> &mut [u32] {
+        // SAFETY: guaranteed by `new`; `&mut self` makes the borrow unique.
+        unsafe { core::slice::from_raw_parts_mut(self.ptr.as_ptr(), self.words) }
+    }
+}
+
+impl Drop for ForeignScratch {
+    fn drop(&mut self) {
+        // SAFETY: `new` requires `free` to release this area, once.
+        unsafe { (self.free)(self.ptr.as_ptr()) }
+    }
+}
+
+enum ScratchStorage {
+    /// Global allocator (PSRAM on an ESP32 with SPIRAM malloc), aligned to
+    /// 32 bytes by an offset.
+    Heap { words: Vec<u32>, offset: usize },
+    Foreign(ForeignScratch),
+}
+
+/// The scrypt kernel (Litecoin, Dogecoin). It owns its work area: the full
+/// 128 KiB, or (V17.3) one ROMix block in `1 << gap_log2`, the others being
+/// recomputed on demand. Every variant gives exactly the same hashes.
+pub struct ScryptEngine {
+    storage: ScratchStorage,
+    gap_log2: u32,
+    last_cycles: Option<CycleSample>,
+}
+
+impl ScryptEngine {
+    pub fn new() -> Self {
+        Self::try_new().expect("scrypt scratch allocation failed")
+    }
+
+    /// The full 128 KiB work area from the global allocator.
+    pub fn try_new() -> Result<Self, std::collections::TryReserveError> {
+        Self::try_new_heap(0)
+    }
+
+    /// A work area for `gap_log2` from the global allocator.
+    pub fn try_new_heap(gap_log2: u32) -> Result<Self, std::collections::TryReserveError> {
+        const ALIGN: usize = 32;
+        const EXTRA_WORDS: usize = 7;
+
+        let gap_log2 = gap_log2.min(scrypt::MAX_GAP_LOG2);
+        let words = scrypt::scratch_words_for_gap(gap_log2) + EXTRA_WORDS;
+        let mut scratch = Vec::new();
+
+        scratch.try_reserve_exact(words)?;
+        scratch.resize(words, 0);
+
+        let addr = scratch.as_ptr() as usize;
+        let offset =
+            ((ALIGN - (addr & (ALIGN - 1))) & (ALIGN - 1)) / 4;
+
+        debug_assert_eq!(
+            scratch[offset..].as_ptr() as usize % ALIGN,
+            0
+        );
+
+        Ok(Self {
+            storage: ScratchStorage::Heap { words: scratch, offset },
+            gap_log2,
+            last_cycles: None,
+        })
+    }
+
+    /// V17.3: an engine on a work area lent by the platform, keeping one
+    /// ROMix block in `1 << gap_log2`.
+    pub fn from_foreign(scratch: ForeignScratch, gap_log2: u32) -> Result<Self, &'static str> {
+        if gap_log2 > scrypt::MAX_GAP_LOG2 {
+            return Err("lookup gap out of range");
+        }
+        if scratch.words < scrypt::scratch_words_for_gap(gap_log2) {
+            return Err("scratch too small");
+        }
+        Ok(Self {
+            storage: ScratchStorage::Foreign(scratch),
+            gap_log2,
+            last_cycles: None,
+        })
+    }
+
+    /// The words the hashes use.
+    fn scratch(&mut self) -> &mut [u32] {
+        let len = scrypt::scratch_words_for_gap(self.gap_log2);
+        match &mut self.storage {
+            ScratchStorage::Heap { words, offset } => &mut words[*offset..*offset + len],
+            ScratchStorage::Foreign(f) => &mut f.as_mut_slice()[..len],
+        }
+    }
+}
+
+
+impl ScryptEngine {
+    /// Address of the aligned work area (diagnostics: SRAM or PSRAM).
+    pub fn scratch_addr(&self) -> usize {
+        match &self.storage {
+            ScratchStorage::Heap { words, offset } => words[*offset..].as_ptr() as usize,
+            ScratchStorage::Foreign(f) => f.ptr.as_ptr() as usize,
+        }
+    }
+
+    /// Bytes of work area the hashes use.
+    pub fn scratch_bytes(&self) -> usize {
+        scrypt::scratch_words_for_gap(self.gap_log2) * 4
+    }
+
+    /// Log2 of the lookup gap (0: the full work area is kept).
+    pub fn gap_log2(&self) -> u32 {
+        self.gap_log2
+    }
+
+    /// The cryptographic self-test, through this engine's own code path.
+    pub fn self_test(&mut self) -> Result<(), &'static str> {
+        let gap = self.gap_log2;
+        scrypt::self_test_gap(self.scratch(), gap)
+    }
+}
+
+impl Default for ScryptEngine {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl Engine for ScryptEngine {
+    fn batch(&mut self, miner: &Miner, w: &MiningWork, first: u32, _left: u32) -> u32 {
+        let floor = w.work.share_difficulty.min(SCRYPT_BEST_DIFF_FILTER);
+        let mut header = w.work.header;
+        let gap = self.gap_log2;
+        // V17.0: two counter reads per batch, phase timings on its first hash.
+        let started = scrypt::cycle_counter();
+        let mut phases = None;
+        for offset in 0..BATCH_SCRYPT {
+            let n = first.wrapping_add(offset);
+            header[76..].copy_from_slice(&n.to_le_bytes());
+            let scratch = self.scratch();
+            let hash = if offset == 0 && cfg!(target_arch = "xtensa") {
+                let (hash, p) = scrypt::scrypt_pow_phases_gap(&header, scratch, gap);
+                phases = Some(p);
+                hash
+            } else {
+                scrypt::scrypt_pow_gap(&header, scratch, gap)
+            };
+            if work::hash_difficulty_for(Algo::Scrypt, &hash) >= floor
+                || work::meets_target(&hash, &w.work.network_target)
+                || (w.work.exact_share_target && work::meets_target(&hash, &w.work.share_target))
+            {
+                miner.on_candidate(n, &hash, w);
+            }
+        }
+        if cfg!(target_arch = "xtensa") {
+            // A batch (~16 x 30 ms) is far below CCOUNT's 17.9 s wrap.
+            self.last_cycles = Some(CycleSample {
+                cycles: scrypt::cycle_counter().wrapping_sub(started) as u64,
+                hashes: BATCH_SCRYPT,
+                phases,
+            });
+        }
+        BATCH_SCRYPT
+    }
+
+    fn take_cycles(&mut self) -> Option<CycleSample> {
+        self.last_cycles.take()
+    }
+}
+
+/// A mining thread with the scrypt kernel, until `Miner::shutdown`.
+pub fn scrypt_worker(miner: &Miner, engine: usize, owns_core: bool) {
+    run_worker(miner, engine, &mut ScryptEngine::new(), WorkerOptions { owns_core, pause: Duration::ZERO });
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -1359,7 +1631,13 @@ pub fn run_worker(miner: &Miner, engine: usize, hasher: &mut dyn Engine, options
         let (w, _) = current.as_ref().unwrap();
         let done = hasher.batch(miner, w, nonce, 0u32.wrapping_sub(nonce)).max(1);
         miner.add_hashes(engine, done as u64);
-        miner.profile(engine, |p| p.hashing_us += started.elapsed().as_micros() as u64);
+        let cycles = hasher.take_cycles();
+        miner.profile(engine, |p| {
+            p.hashing_us += started.elapsed().as_micros() as u64;
+            if let Some(c) = &cycles {
+                p.add_cycles(c);
+            }
+        });
         nonce = nonce.wrapping_add(done);
         if nonce == 0 {
             current = None; // 2^32 nonces done
@@ -1430,5 +1708,18 @@ mod tests {
         let points: VecDeque<_> = (0..5).map(|i| HistoryPoint { hashrate: i as f32, ..HistoryPoint::OFF }).collect();
         let (at, back) = decode_history(&encode_history(1_800_000_000, &points)).unwrap();
         assert!(at == 1_800_000_000 && back.len() == 5 && back[4].hashrate == 4.0);
+    }
+}
+
+
+#[cfg(target_arch = "xtensa")]
+impl ScryptEngine {
+    /// The startup profile, which needs the full 128 KiB work area: None for
+    /// a lookup-gap engine.
+    pub fn profile_cycles(&mut self) -> Option<[u32; 7]> {
+        if self.gap_log2 != 0 {
+            return None;
+        }
+        Some(scrypt::profile_cycles(self.scratch()))
     }
 }

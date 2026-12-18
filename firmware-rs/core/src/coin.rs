@@ -1,5 +1,8 @@
-//! Supported SHA-256d chains. A pool supplies the actual chain's jobs:
-//! choosing a profile cannot change the chain served by an arbitrary endpoint.
+//! Supported chains: SHA-256d ones, plus the scrypt chains Litecoin and
+//! Dogecoin. A pool supplies the actual chain's jobs: choosing a profile cannot
+//! change the chain served by an arbitrary endpoint.
+
+use crate::work::Algo;
 
 /// Stored as a number: existing records keep BTC = 0 and BCH = 1.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Default)]
@@ -14,9 +17,13 @@ pub enum Coin {
     Ppc = 5,
     Auto = 6,
     Lcc = 7,
+    /// Litecoin (scrypt).
+    Ltc = 8,
+    /// Dogecoin (scrypt, merge-mined with Litecoin by most pools).
+    Doge = 9,
 }
 
-pub const COUNT: u8 = 8;
+pub const COUNT: u8 = 10;
 
 /// Extracts the host from an endpoint and returns its public pool group identifier.
 /// Used for telemetry and known-pool detection.
@@ -71,8 +78,18 @@ pub fn public_pool_group(host: &str) -> &'static str {
 }
 
 impl Coin {
-    pub const ALL: [Coin; 8] =
-        [Coin::Btc, Coin::Bch, Coin::Bsv, Coin::Xec, Coin::Dgb, Coin::Ppc, Coin::Auto, Coin::Lcc];
+    pub const ALL: [Coin; 10] = [
+        Coin::Btc,
+        Coin::Bch,
+        Coin::Bsv,
+        Coin::Xec,
+        Coin::Dgb,
+        Coin::Ppc,
+        Coin::Auto,
+        Coin::Lcc,
+        Coin::Ltc,
+        Coin::Doge,
+    ];
 
     pub fn from_id(id: u32) -> Option<Coin> {
         Self::ALL.get(id as usize).copied()
@@ -81,7 +98,7 @@ impl Coin {
         self as u8
     }
     pub fn ticker(self) -> &'static str {
-        ["BTC", "BCH", "BSV", "XEC", "DGB", "PPC", "AUTO", "LCC"][self as usize]
+        ["BTC", "BCH", "BSV", "XEC", "DGB", "PPC", "AUTO", "LCC", "LTC", "DOGE"][self as usize]
     }
     pub fn name(self) -> &'static str {
         [
@@ -93,10 +110,19 @@ impl Coin {
             "Peercoin",
             "AUTO — Universal SHA-256d",
             "Litecoin Cash",
+            "Litecoin (scrypt)",
+            "Dogecoin (scrypt)",
         ][self as usize]
     }
     pub fn from_ticker(value: &str) -> Option<Coin> {
         Self::ALL.into_iter().find(|c| c.ticker() == value)
+    }
+    /// The proof-of-work function of the chain.
+    pub fn algo(self) -> Algo {
+        match self {
+            Coin::Ltc | Coin::Doge => Algo::Scrypt,
+            _ => Algo::Sha256d,
+        }
     }
     pub fn bitcoin_data(self) -> bool {
         self == Coin::Btc
@@ -105,10 +131,10 @@ impl Coin {
         self == Coin::Auto
     }
     pub fn halving_interval(self) -> u32 {
-        if matches!(self, Coin::Dgb | Coin::Ppc | Coin::Auto | Coin::Lcc) {
-            0
-        } else {
-            210_000
+        match self {
+            Coin::Dgb | Coin::Ppc | Coin::Auto | Coin::Lcc | Coin::Doge => 0,
+            Coin::Ltc => 840_000,
+            _ => 210_000,
         }
     }
     /// CashAddr prefix for network 0 main, 1 test, 2 regtest.
@@ -129,6 +155,9 @@ impl Coin {
     /// Litecoin Cash: POW_TYPE bits (16-23) must not be rolled.
     /// AUTO mode: accept any SHA-256d job
     pub fn job_compatible(self, version: u32, rolling_mask: u32) -> bool {
+        if self.algo() == Algo::Scrypt {
+            return rolling_mask == 0;
+        }
         if self == Coin::Auto {
             return true;
         }
@@ -173,6 +202,9 @@ impl Coin {
         if starts(&["lcc1", "lcct1", "lccrt1"]) {
             return self == Coin::Lcc;
         }
+        if starts(&["ltc1", "tltc1", "rltc1"]) {
+            return self == Coin::Ltc;
+        }
         true
     }
     /// Rejects known single-chain services when changing chain. Custom
@@ -191,6 +223,11 @@ impl Coin {
             host.chars().filter(|c| !c.is_ascii_whitespace()).collect::<String>().to_ascii_lowercase();
         if host.ends_with('.') {
             host.pop();
+        }
+        // Scrypt-only services (they merge-mine Litecoin and Dogecoin).
+        const SCRYPT_ONLY: [&str; 2] = ["litesolo.org", "litecoinpool.org"];
+        if SCRYPT_ONLY.iter().any(|d| host == *d || host.ends_with(&format!(".{d}"))) {
+            return self.algo() == Algo::Scrypt;
         }
         const ENDPOINTS: [(&str, Coin); 10] = [
             ("b4c.f2pool.com", Coin::Bch),
@@ -224,11 +261,13 @@ impl Coin {
     /// Version rolling mask per coin: bits that may be rolled by the ASIC.
     /// LCC (Litecoin Cash) uses bits 16-23 for POW_TYPE which must not be rolled.
     /// DGB uses bits 8-11 for algorithm ID which must not be rolled.
+    /// Scrypt chains (LTC, DOGE): no version rolling.
     /// AUTO mode: conservative, only roll standard nVersion bits (0-7, 20-31).
     pub fn version_mask(self) -> u32 {
         match self {
             Coin::Lcc => 0x1fffe000 & !0x00ff0000,  // Exclude POW_TYPE bits 16-23
             Coin::Dgb => 0x1fffe000 & !0x00000f00,  // Exclude algorithm bits 8-11
+            Coin::Ltc | Coin::Doge => 0,            // Scrypt pools do not roll the version
             Coin::Auto => 0x1fffe000 & !0x00ff0f00, // Conservative: exclude both LCC POW_TYPE and DGB algo bits
             _ => 0x1fffe000,                        // BTC, BCH, BSV, XEC, PPC: standard BIP320 bits 13-31
         }

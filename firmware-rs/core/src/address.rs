@@ -98,6 +98,16 @@ fn parse_base58(s: &str, coin: Coin) -> Option<Info> {
         (Coin::Ppc, 111) => Info::new(P2pkh, Test),
         (Coin::Ppc, 196) => Info::new(P2sh, Test),
         (Coin::Ppc, _) => return None,
+        (Coin::Ltc, 48) => Info::new(P2pkh, Main),
+        (Coin::Ltc, 5 | 50) => Info::new(P2sh, Main),
+        (Coin::Ltc, 111) => Info::new(P2pkh, Test),
+        (Coin::Ltc, 58 | 196) => Info::new(P2sh, Test),
+        (Coin::Ltc, _) => return None,
+        (Coin::Doge, 30) => Info::new(P2pkh, Main),
+        (Coin::Doge, 22) => Info::new(P2sh, Main),
+        (Coin::Doge, 113) => Info::new(P2pkh, Test),
+        (Coin::Doge, 196) => Info::new(P2sh, Test),
+        (Coin::Doge, _) => return None,
         (_, 0x00) => Info::new(P2pkh, Main),
         (_, 0x05) => Info::new(P2sh, Main),
         (_, 0x6f) => Info::new(P2pkh, Test),
@@ -149,6 +159,7 @@ fn parse_segwit(addr: &str, coin: Coin) -> Option<Info> {
     let (main, test, reg) = match coin {
         Coin::Dgb => ("dgb", "dgbt", "dgbrt"),
         Coin::Ppc => ("pc", "tpc", "pcrt"),
+        Coin::Ltc => ("ltc", "tltc", "rltc"),
         _ => ("bc", "tb", "bcrt"),
     };
     let net = if hrp == main {
@@ -266,6 +277,6 @@ pub fn parse(user: &str, coin: Coin) -> Info {
             return info;
         }
     }
-    let segwit = matches!(coin, Coin::Btc | Coin::Dgb | Coin::Ppc);
+    let segwit = matches!(coin, Coin::Btc | Coin::Dgb | Coin::Ppc | Coin::Ltc);
     segwit.then(|| parse_segwit(addr, coin)).flatten().or_else(|| parse_base58(addr, coin)).unwrap_or_default()
 }

@@ -149,6 +149,7 @@ pub enum Bus {
         hz: u32,
     },
     /// Intel 8080, 8 data lines.
+    #[cfg(any(feature = "lilygo-t-display-s3", feature = "nerdnos"))]
     I80 {
         data: [i32; 8],
         wr: i32,
@@ -206,6 +207,7 @@ fn open_io(bus: &Bus, hz_override: Option<u32>) -> Option<esp_lcd_panel_io_handl
             let _ = (mosi, miso, sclk);
             check("LCD SPI IO", unsafe { esp_lcd_new_panel_io_spi(host as _, &config, &mut io) })?;
         }
+        #[cfg(any(feature = "lilygo-t-display-s3", feature = "nerdnos"))]
         Bus::I80 { data, wr, rd, dc, cs, hz } => {
             output(rd, true); // reads unused: RD held high
             let mut bus_config: esp_lcd_i80_bus_config_t = unsafe { std::mem::zeroed() };
@@ -232,7 +234,11 @@ fn open_io(bus: &Bus, hz_override: Option<u32>) -> Option<esp_lcd_panel_io_handl
 
 /// The SPI bus of a panel, once.
 fn open_spi_bus(bus: &Bus) -> Option<()> {
-    let Bus::Spi { host, mosi, miso, sclk, .. } = *bus else { return Some(()) };
+    let (host, mosi, miso, sclk) = match *bus {
+        Bus::Spi { host, mosi, miso, sclk, .. } => (host, mosi, miso, sclk),
+        #[cfg(any(feature = "lilygo-t-display-s3", feature = "nerdnos"))]
+        Bus::I80 { .. } => return Some(()),
+    };
     let config = spi_bus_config_t {
         __bindgen_anon_1: spi_bus_config_t__bindgen_ty_1 { mosi_io_num: mosi },
         __bindgen_anon_2: spi_bus_config_t__bindgen_ty_2 { miso_io_num: miso },
@@ -352,9 +358,6 @@ impl Lcd {
         self.command(CMD_MADCTL, &[MADCTL[r as usize] | MAD_BGR]);
     }
 
-    pub fn rotation(&self) -> u8 {
-        self.rotation
-    }
 
     fn window(&self, x: i32, y: i32, w: i32, h: i32) {
         let (xs, xe) = ((x + self.colstart) as u16, (x + w - 1 + self.colstart) as u16);
@@ -377,7 +380,7 @@ impl Lcd {
         }
     }
 
-    fn buffer(&self) -> &mut [u16] {
+    fn buffer(&mut self) -> &mut [u16] {
         unsafe { std::slice::from_raw_parts_mut(self.swap, MAX_TRANSFER / 2) }
     }
 }
@@ -411,11 +414,11 @@ impl Panel for Lcd {
 
     fn push(&mut self, x: i32, y: i32, w: i32, h: i32, pixels: &[u16]) {
         self.window(x, y, w, h);
-        let buf = self.buffer();
+        let capacity = self.buffer().len();
         let total = (w * h) as usize;
         let mut first = true;
-        for chunk in pixels[..total].chunks(buf.len()) {
-            for (d, s) in buf.iter_mut().zip(chunk) {
+        for chunk in pixels[..total].chunks(capacity) {
+            for (d, s) in self.buffer().iter_mut().zip(chunk) {
                 *d = s.swap_bytes();
             }
             self.send(first, chunk.len());
@@ -425,12 +428,12 @@ impl Panel for Lcd {
 
     fn fill(&mut self, x: i32, y: i32, w: i32, h: i32, color: u16) {
         self.window(x, y, w, h);
-        let buf = self.buffer();
-        buf.fill(color.swap_bytes());
+        let capacity = self.buffer().len();
+        self.buffer().fill(color.swap_bytes());
         let mut left = (w * h) as usize;
         let mut first = true;
         while left > 0 {
-            let n = left.min(buf.len());
+            let n = left.min(capacity);
             self.send(first, n);
             first = false;
             left -= n;
@@ -443,18 +446,21 @@ impl Panel for Lcd {
 /// The Bitaxe Gamma's 128x32 OLED on I2C (LovyanGFX Panel_SSD1306 with COM
 /// pins 0x02, as src/display_panels.h): a 1-bit frame buffer, sent by
 /// pages; rotations 2 and 3 turn it upside down.
+#[cfg(feature = "gamma601")]
 pub struct Ssd1306 {
     i2c: crate::periph::I2c,
     buf: [u8; 128 * 4],
     flipped: bool,
 }
 
+#[cfg(feature = "gamma601")]
 const SSD1306: u8 = 0x3c;
 
+#[cfg(feature = "gamma601")]
 impl Ssd1306 {
     pub fn new(port: i32, sda: i32, scl: i32, rotation: u8) -> Option<Self> {
         let i2c = crate::periph::I2c::new(port, sda, scl, &[SSD1306])?;
-        let mut oled = Ssd1306 { i2c, buf: [0; 512], flipped: rotation & 2 != 0 };
+        let oled = Ssd1306 { i2c, buf: [0; 512], flipped: rotation & 2 != 0 };
         const INIT: &[u8] = &[
             0xAE, // display off
             0xD5, 0x80, // clock divide
@@ -530,11 +536,13 @@ impl Ssd1306 {
 }
 
 /// Lit when brighter than half.
+#[cfg(feature = "gamma601")]
 fn lit(c: u16) -> bool {
     let (r, g, b) = ((c >> 11) as u32 * 255 / 31, ((c >> 5) & 63) as u32 * 255 / 63, (c & 31) as u32 * 255 / 31);
     r * 299 + g * 587 + b * 114 >= 128_000
 }
 
+#[cfg(feature = "gamma601")]
 impl Panel for Ssd1306 {
     fn width(&self) -> i32 {
         128

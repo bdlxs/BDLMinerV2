@@ -3,6 +3,34 @@
 use crate::coin::Coin;
 use crate::sha256::{self, MidState};
 
+/// The proof-of-work function of a chain.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Algo {
+    #[default]
+    Sha256d,
+    /// Litecoin and Dogecoin: scrypt, N = 1024, r = 1, p = 1.
+    Scrypt,
+}
+
+impl Algo {
+    /// Pool difficulty 1 of the scrypt chains is a target 2^16 times larger than
+    /// the SHA-256d one (0xffff * 2^224 against 0xffff * 2^208).
+    pub fn difficulty_scale(self) -> f64 {
+        match self {
+            Algo::Sha256d => 1.0,
+            Algo::Scrypt => 65536.0,
+        }
+    }
+
+    pub fn from_id(id: u8) -> Algo {
+        if id == 1 {
+            Algo::Scrypt
+        } else {
+            Algo::Sha256d
+        }
+    }
+}
+
 /// A mining job as received from the pool, already decoded.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Job {
@@ -76,6 +104,7 @@ impl Job {
 /// Ready-to-hash work unit derived from a job and one extranonce2 value.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Work {
+    pub algo: Algo,
     pub job_id: String,
     pub extranonce2_hex: String,
     pub ntime: u32,
@@ -100,6 +129,13 @@ impl Work {
 /// Builds the work for `extranonce2` (written big-endian in the coinbase,
 /// at the job's fixed width).
 pub fn build(job: &Job, extranonce2: u64) -> Work {
+    build_for(job, extranonce2, Algo::Sha256d)
+}
+
+/// Like [`build`] for a chain with another proof of work. The header, the merkle
+/// root and the coinbase are SHA-256d on every chain served here; only the
+/// hash of the header and the scale of the difficulties change.
+pub fn build_for(job: &Job, extranonce2: u64, algo: Algo) -> Work {
     let size = job.extranonce2_size;
     let mut en2 = vec![0u8; size];
     for i in 0..size.min(8) {
@@ -129,9 +165,10 @@ pub fn build(job: &Job, extranonce2: u64) -> Work {
     let quick_limit = if job.exact_share_target {
         u32::from_le_bytes([job.share_target[28], job.share_target[29], job.share_target[30], job.share_target[31]])
     } else {
-        quick_limit_for(job.difficulty)
+        quick_limit_for(job.difficulty / algo.difficulty_scale())
     };
     Work {
+        algo,
         job_id: job.id.clone(),
         extranonce2_hex: to_hex(&en2),
         ntime: job.ntime,
@@ -163,6 +200,18 @@ pub fn hash_difficulty(hash: &[u8; 32]) -> f64 {
     let low = top.saturating_sub(7);
     let v = hash[low..=top].iter().rev().fold(0u64, |v, &b| v << 8 | b as u64);
     DIFF1 / (v as f64 * 2f64.powi(8 * low as i32))
+}
+
+/// Difficulty of a proof-of-work hash on the chain of `algo`, in the units of
+/// its pools and explorers.
+pub fn hash_difficulty_for(algo: Algo, hash: &[u8; 32]) -> f64 {
+    hash_difficulty(hash) * algo.difficulty_scale()
+}
+
+/// Network difficulty of `nbits` in the units of the pools of `algo`. Litecoin
+/// Core's own figure uses SHA-256d's difficulty 1 and is 65536 times smaller.
+pub fn difficulty_from_bits_for(algo: Algo, nbits: u32) -> f64 {
+    difficulty_from_bits(nbits) * algo.difficulty_scale()
 }
 
 /// Top 32 bits of the target matching `difficulty` (little-endian view),

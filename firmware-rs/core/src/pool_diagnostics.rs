@@ -25,6 +25,7 @@ impl Issue {
 
 #[derive(Clone, Debug, Default)]
 pub struct Input<'a> {
+    pub algo: crate::work::Algo,
     pub connected: bool,
     pub work: bool,
     pub mask: u32,
@@ -55,13 +56,13 @@ pub fn diagnose(input: &Input) -> Report {
         share_based_hashrate: f64::NAN,
     };
     if input.difficulty.is_finite() && input.difficulty > 0.0 && input.hashrate.is_finite() && input.hashrate > 0.0 {
-        let value = input.difficulty * 4294967296.0 / input.hashrate;
+        let value = input.difficulty * (4294967296.0 / input.algo.difficulty_scale()) / input.hashrate;
         if value.is_finite() {
             r.expected_share_seconds = value;
         }
     }
     if input.accepted >= 3 && input.seconds >= 60.0 && input.accepted_work.is_finite() && input.accepted_work > 0.0 {
-        r.share_based_hashrate = input.accepted_work * 4294967296.0 / input.seconds;
+        r.share_based_hashrate = input.accepted_work * (4294967296.0 / input.algo.difficulty_scale()) / input.seconds;
     }
     r.issue = if input.required_bits != 0
         && ((input.work && r.rolling_bits < input.required_bits)

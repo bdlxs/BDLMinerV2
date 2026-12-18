@@ -11,7 +11,7 @@ use bdlminer_app::App;
 use esp_idf_svc::handle::RawHandle;
 use esp_idf_svc::http::server::{Configuration, EspHttpConnection, EspHttpServer};
 use esp_idf_svc::http::Method as HttpMethod;
-use esp_idf_svc::io::{Read, Write};
+use esp_idf_svc::io::Write;
 use esp_idf_svc::sys::{
     esp_err_t, http_method_HTTP_GET, httpd_register_uri_handler, httpd_req_async_handler_begin,
     httpd_req_async_handler_complete, httpd_req_get_hdr_value_len, httpd_req_get_hdr_value_str, httpd_req_t,
@@ -328,7 +328,6 @@ pub fn start(app: Arc<App>) -> anyhow::Result<EspHttpServer<'static>> {
             method: http_method_HTTP_GET as _,
             handler: Some(events_handler),
             user_ctx: std::ptr::null_mut(),
-            ..unsafe { std::mem::zeroed() }
         };
         if unsafe { httpd_register_uri_handler(server.handle(), &uri) } != ESP_OK {
             log::warn!("[web] live dashboard unavailable");

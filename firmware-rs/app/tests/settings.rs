@@ -69,7 +69,7 @@ fn sanitize_cleans_pasted_urls_and_ranges() {
     assert!(s.brightness == 100 && s.rotation == 3 && s.max_temp == 30);
     assert_eq!(s.screen_widgets, [1, 2, 4, 3]);
     assert!(s.screen_pages == 1 && s.summary_hour == 20 && s.suggested_difficulty == 0.0002);
-    assert!(s.user_agent.starts_with("BDLMinerV2/"));
+    assert!(s.user_agent.starts_with("BDLMinerV3/"));
     let mut g = configured(&gamma());
     g.max_temp = 80;
     g.asic_frequency = 601;
@@ -170,7 +170,7 @@ fn apply_compare_and_live_changes() {
     let mut old = obj(json!({"pool": "p", "addr": "a", "ua": "BDLMinerV1/1.0", "uaauto": true}));
     settings::migrate_backup_coin(&mut old, false);
     settings::migrate_backup_agent(&mut old);
-    assert!(old["coin"] == 0 && old["uaauto"] == false && old["ua"].as_str().unwrap().starts_with("BDLMinerV2/"));
+    assert!(old["coin"] == 0 && old["uaauto"] == false && old["ua"].as_str().unwrap().starts_with("BDLMinerV3/"));
 }
 
 #[test]

@@ -1116,6 +1116,7 @@ mod engine {
         fill_start(f, header, 0);
     }
 
+    #[derive(Default)]
     pub struct Job {
         /// The header as big-endian engine words.
         words: [u32; 20],
@@ -1123,11 +1124,6 @@ mod engine {
         check: MidState,
     }
 
-    impl Default for Job {
-        fn default() -> Self {
-            Job { words: [0; 20], check: MidState::default() }
-        }
-    }
 
     pub fn prepare(job: &mut Job, header: &[u8; 80]) {
         for i in 0..20 {

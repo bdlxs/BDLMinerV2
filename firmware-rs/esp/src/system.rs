@@ -123,6 +123,20 @@ impl SystemInfo for EspSystem {
     fn max_alloc(&self) -> u32 {
         unsafe { heap_caps_get_largest_free_block(MALLOC_CAP_8BIT) as u32 }
     }
+    fn heap_detail(&self) -> bdlminer_app::platform::HeapDetail {
+        use esp_idf_svc::sys::{
+            heap_caps_get_free_size, heap_caps_get_minimum_free_size, MALLOC_CAP_INTERNAL, MALLOC_CAP_SPIRAM,
+        };
+        unsafe {
+            bdlminer_app::platform::HeapDetail {
+                internal_free: heap_caps_get_free_size(MALLOC_CAP_INTERNAL) as u32,
+                internal_largest: heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL) as u32,
+                internal_min_free: heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL) as u32,
+                psram_free: heap_caps_get_free_size(MALLOC_CAP_SPIRAM) as u32,
+                psram_largest: heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM) as u32,
+            }
+        }
+    }
     fn ip(&self) -> String {
         if let Ok(lock) = self.ip.lock() {
             lock.clone()

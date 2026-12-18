@@ -1,3 +1,4 @@
+#![cfg_attr(target_arch = "xtensa", feature(asm_experimental_arch))]
 //! Portable BDLMiner mining core, shared by the ESP32 firmware and the host
 //! build. Nothing here touches hardware: everything is unit-tested on a PC.
 
@@ -20,6 +21,7 @@ pub mod pool_identity;
 pub mod release_version;
 pub mod remote_data;
 pub mod safety;
+pub mod scrypt;
 pub mod sha256;
 pub mod share_reason;
 pub mod stratum;

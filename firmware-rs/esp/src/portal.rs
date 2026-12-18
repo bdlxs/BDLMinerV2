@@ -65,10 +65,12 @@ fn network_list(networks: &[captive::Network]) -> String {
     html
 }
 
-/// The SHA-256d coins, named as on the dashboard's settings page.
+/// Coins supported by the selected board.
 fn coin_options(selected: u8) -> String {
     Coin::ALL
         .iter()
+        .filter(|c| !cfg!(any(feature = "gamma601", feature = "nerdnos"))
+            || c.algo() == bdlminer_core::work::Algo::Sha256d)
         .map(|c| {
             let id = c.id();
             let mark = if id == selected { " selected" } else { "" };
@@ -110,7 +112,7 @@ if(!btc&&['public-pool.io','nerdminers.org','nerdminer.io','ckpool.org','ocean.x
 {{f.pool.value='';f.pool.placeholder='A pool for this coin';f.pool.focus()}}}}\
 window.addEventListener('load',function(){{if(document.forms[0].coin.value!=='0')document.forms[0].proto.options[1].disabled=true}});</script></head><body>\
 <h1>BDLMiner V3</h1><p class='m'>{}</p>{}<form method='post' action='/save'>{}{}\
-<label>Cryptocurrency (SHA-256d)<select name='coin' onchange='coinChanged()'>{}</select></label>\
+<label>Cryptocurrency<select name='coin' onchange='coinChanged()'>{}</select></label>\
 <p class='h'>Other coins than Bitcoin need a pool for that coin (public-pool.io, ckpool, Ocean... mine Bitcoin only), \
 its payout address and Stratum V1.</p>\
 {}{}{}{}<label>Protocol<select name='proto'>{}</select></label>{}\

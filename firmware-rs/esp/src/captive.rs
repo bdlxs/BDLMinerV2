@@ -47,7 +47,7 @@ fn scan_now() -> Vec<Network> {
             }
         }
     }
-    found.sort_by(|a, b| b.rssi.cmp(&a.rssi));
+    found.sort_by_key(|b| std::cmp::Reverse(b.rssi));
     found
 }
 

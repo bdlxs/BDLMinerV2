@@ -102,3 +102,77 @@ fn hardware_engine_batches_and_accounting() {
     let expected = work::hash_difficulty(&work::build(&genesis_job(), 0).mid.scan(7, u32::MAX).unwrap());
     assert_eq!(stats.session_best_diff, expected);
 }
+
+/// The scrypt engine on a work built for scrypt: every hash it reports is the
+/// scrypt hash of the header with its nonce, scored in the pool's units.
+#[test]
+fn scrypt_engine_scores_hashes_in_pool_units() {
+    use bdlminer_app::miner::{ScryptEngine, BATCH_SCRYPT};
+    use bdlminer_core::scrypt::{scrypt_pow, SCRATCH_WORDS};
+    use bdlminer_core::work::Algo;
+
+    let clock: Arc<dyn Clock> = Arc::new(SystemClock::default());
+    let storage: Arc<Mutex<dyn Storage>> = Arc::new(Mutex::new(MemoryStorage::default()));
+    let miner = Miner::new(Coin::Btc, clock, storage, |_| {});
+    miner.set_algo(Algo::Scrypt);
+    let mut job = genesis_job();
+    job.difficulty = 1e-9; // every hash is reported
+    miner.publish_job(&job, true);
+    let (w, _) = miner.fetch_work().unwrap();
+    assert_eq!(w.work.algo, Algo::Scrypt);
+    assert_eq!(ScryptEngine::new().batch(&miner, &w, 100, 0), BATCH_SCRYPT);
+
+    let mut scratch = vec![0u32; SCRATCH_WORDS];
+    let mut best = 0f64;
+    for n in 100..100 + BATCH_SCRYPT {
+        let mut header = w.work.header;
+        header[76..].copy_from_slice(&n.to_le_bytes());
+        best = best.max(work::hash_difficulty_for(Algo::Scrypt, &scrypt_pow(&header, &mut scratch)));
+    }
+    assert_eq!(miner.stats().session_best_diff, best);
+    // The same hashes would score 65536 times less on a SHA-256d chain.
+    assert!(best > 0.0);
+}
+
+/// V17.3: an engine on a small work area lent by the platform (one ROMix block
+/// in 16) reports the very hashes of the full 128 KiB engine, passes the
+/// self-test and releases its area once.
+#[test]
+fn lookup_gap_engine_matches_the_full_engine() {
+    use bdlminer_app::miner::{ForeignScratch, ScryptEngine, BATCH_SCRYPT};
+    use bdlminer_core::scrypt::{scratch_words_for_gap, MAX_GAP_LOG2};
+    use bdlminer_core::work::Algo;
+
+    static FREED: AtomicU32 = AtomicU32::new(0);
+    unsafe fn free_boxed(ptr: *mut u32) {
+        let words = scratch_words_for_gap(MAX_GAP_LOG2);
+        drop(Box::from_raw(std::ptr::slice_from_raw_parts_mut(ptr, words)));
+        FREED.fetch_add(1, Ordering::SeqCst);
+    }
+
+    let run = |engine: &mut ScryptEngine| {
+        let clock: Arc<dyn Clock> = Arc::new(SystemClock::default());
+        let storage: Arc<Mutex<dyn Storage>> = Arc::new(Mutex::new(MemoryStorage::default()));
+        let miner = Miner::new(Coin::Btc, clock, storage, |_| {});
+        miner.set_algo(Algo::Scrypt);
+        let mut job = genesis_job();
+        job.difficulty = 1e-9; // every hash is reported
+        miner.publish_job(&job, true);
+        let (w, _) = miner.fetch_work().unwrap();
+        assert_eq!(engine.batch(&miner, &w, 500, 0), BATCH_SCRYPT);
+        miner.stats().session_best_diff
+    };
+
+    let full = run(&mut ScryptEngine::new());
+    let words = scratch_words_for_gap(MAX_GAP_LOG2);
+    let area = Box::into_raw(vec![0u32; words].into_boxed_slice()) as *mut u32;
+    // SAFETY: a fresh boxed slice of `words` zeroed u32, freed by `free_boxed`.
+    let lent = unsafe { ForeignScratch::new(std::ptr::NonNull::new(area).unwrap(), words, free_boxed) };
+    let mut small = ScryptEngine::from_foreign(lent, MAX_GAP_LOG2).unwrap();
+    assert_eq!(small.scratch_bytes(), 8 * 1024);
+    assert_eq!(small.self_test(), Ok(()));
+    assert_eq!(run(&mut small), full);
+    assert_eq!(run(&mut ScryptEngine::try_new_heap(2).unwrap()), full);
+    drop(small);
+    assert_eq!(FREED.load(Ordering::SeqCst), 1);
+}

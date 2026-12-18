@@ -622,3 +622,83 @@ fn version_masks_and_pow_type_preservation() {
         (value & !mask) | (new_current & mask)
     }
 }
+
+#[test]
+fn litecoin_and_dogecoin() {
+    use bdlminer_core::work::Algo;
+
+    for coin in Coin::ALL {
+        let scrypt = matches!(coin, Coin::Ltc | Coin::Doge);
+        assert_eq!(coin.algo() == Algo::Scrypt, scrypt, "{}", coin.ticker());
+        assert_eq!(Coin::from_id(coin.id() as u32), Some(coin));
+    }
+    assert_eq!(Coin::from_ticker("LTC"), Some(Coin::Ltc));
+    assert_eq!(Coin::from_ticker("DOGE"), Some(Coin::Doge));
+    assert_eq!(bdlminer_core::coin::COUNT as usize, Coin::ALL.len());
+    assert!(Coin::from_id(10).is_none());
+    // Existing records keep their numbers.
+    assert_eq!((Coin::Lcc.id(), Coin::Ltc.id(), Coin::Doge.id()), (7, 8, 9));
+
+    assert_eq!(Coin::Ltc.halving_interval(), 840_000);
+    assert_eq!(Coin::Doge.halving_interval(), 0);
+    assert!(!Coin::Ltc.bitcoin_data() && !Coin::Doge.bitcoin_data());
+    // Scrypt pools do not roll the version.
+    assert_eq!(Coin::Ltc.version_mask(), 0);
+    assert_eq!(Coin::Doge.version_mask(), 0);
+    assert!(Coin::Ltc.job_compatible(0x20000000, 0));
+
+    // Litecoin addresses: Base58Check and Bech32.
+    let ltc: [(&str, Type, Network); 9] = [
+        ("LKKHMBjCU89fyFNgSRprDoD8Jb25N8uWvd", Type::P2pkh, Network::Main),
+        ("M7zVKQKmtV5Rc7erVGVVC3khZbXxsS5HEX", Type::P2sh, Network::Main),
+        ("31nM1WuowNDzocNxPPW9NQWJEtwWpjfcLj", Type::P2sh, Network::Main),
+        ("mfcHP2WMCVLsVZA8yrovmhMgxNFW9r98xw", Type::P2pkh, Network::Test),
+        ("QLhKCGi5ZvnS9amYgdA353vzbdbWYBoxD8", Type::P2sh, Network::Test),
+        ("ltc1qqypqxpq9qcrsszg2pvxq6rs0zqg3yyc5dyg36p", Type::P2wpkh, Network::Main),
+        ("ltc1qqypqxpq9qcrsszg2pvxq6rs0zqg3yyc5z5tpwxqergd3c8g7rusq89ptx2", Type::P2wsh, Network::Main),
+        ("tltc1qqypqxpq9qcrsszg2pvxq6rs0zqg3yyc56ktcft", Type::P2wpkh, Network::Test),
+        ("rltc1qqypqxpq9qcrsszg2pvxq6rs0zqg3yyc5l62ze4", Type::P2wpkh, Network::Regtest),
+    ];
+    for (text, kind, network) in ltc {
+        let parsed = address::parse(&format!("{text}.worker"), Coin::Ltc);
+        assert_eq!((parsed.kind, parsed.network), (kind, network), "{text}");
+        let mut broken = text.to_owned();
+        let last = broken.pop().unwrap();
+        broken.push(if last == 'q' { 'p' } else { 'q' });
+        assert!(!address::parse(&broken, Coin::Ltc).valid(), "{broken}");
+        assert!(!address::parse(text, Coin::Doge).valid(), "{text}");
+    }
+    // Dogecoin addresses.
+    let doge: [(&str, Type, Network); 3] = [
+        ("D5ERdEN1gsouFSs7zsq7VYJxyWP6dP28H1", Type::P2pkh, Network::Main),
+        ("9rXbkMyi1S6thykRoXAZcY8fwUKYsy6cXE", Type::P2sh, Network::Main),
+        ("nUHVMF6vcrGd8RSK2hUZjwuGDNmPeNoBRb", Type::P2pkh, Network::Test),
+    ];
+    for (text, kind, network) in doge {
+        let parsed = address::parse(&format!("{text}.worker"), Coin::Doge);
+        assert_eq!((parsed.kind, parsed.network), (kind, network), "{text}");
+        assert!(!address::parse(text, Coin::Ltc).valid(), "{text}");
+        assert!(!address::parse(text, Coin::Btc).valid(), "{text}");
+    }
+    // A Litecoin address is not a Bitcoin one and the reverse.
+    assert!(!address::parse("LKKHMBjCU89fyFNgSRprDoD8Jb25N8uWvd", Coin::Btc).valid());
+    assert!(!address::parse("ltc1qqypqxpq9qcrsszg2pvxq6rs0zqg3yyc5dyg36p", Coin::Btc).valid());
+    assert!(!address::parse("bc1qqypqxpq9qcrsszg2pvxq6rs0zqg3yyc5fcj4z3", Coin::Ltc).valid());
+    assert!(!address::parse("ltc1qqypqxpq9qcrsszg2pvxq6rs0zqg3yyc5dyg36p", Coin::Doge).valid());
+
+    assert!(Coin::Ltc.address_compatible("ltc1qqypqxpq9qcrsszg2pvxq6rs0zqg3yyc5dyg36p.rig"));
+    assert!(!Coin::Btc.address_compatible("ltc1qqypqxpq9qcrsszg2pvxq6rs0zqg3yyc5dyg36p"));
+    assert!(!Coin::Doge.address_compatible("ltc1qqypqxpq9qcrsszg2pvxq6rs0zqg3yyc5dyg36p"));
+    assert!(!Coin::Ltc.address_compatible("bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh"));
+
+    // Pools: scrypt services take only scrypt coins, SHA-256d ones refuse them.
+    for host in ["eu.litesolo.org", "stratum+tcp://us.litesolo.org:3333", "litecoinpool.org"] {
+        assert!(Coin::Ltc.pool_compatible(host) && Coin::Doge.pool_compatible(host), "{host}");
+        assert!(!Coin::Btc.pool_compatible(host) && !Coin::Bch.pool_compatible(host), "{host}");
+        assert!(Coin::Auto.pool_compatible(host));
+    }
+    assert!(!Coin::Ltc.pool_compatible("public-pool.io"));
+    assert!(!Coin::Doge.pool_compatible("bch.solopool.org"));
+    assert!(Coin::Ltc.pool_error("custom.pool.example", 0).is_none());
+    assert!(Coin::Btc.pool_error("eu.litesolo.org", 0).is_some());
+}

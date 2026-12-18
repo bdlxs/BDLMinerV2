@@ -264,7 +264,15 @@ impl App {
         if !s.backup_host.is_empty() {
             self.log(&format!("[cfg] backup pool {}:{}", s.backup_host, s.backup_port));
         }
-        self.log(&format!("[cfg] cryptocurrency {} (pool-supplied SHA-256d jobs)", s.coin().ticker()));
+        self.log(&format!(
+            "[cfg] cryptocurrency {} (pool-supplied {} jobs)",
+            s.coin().ticker(),
+            if s.coin().algo() == bdlminer_core::work::Algo::Scrypt {
+                "Scrypt"
+            } else {
+                "SHA-256d"
+            }
+        ));
         let info = address::parse(&s.btc_address, s.coin());
         if info.valid() {
             let test = if info.network == address::Network::Main { "" } else { " (testnet)" };

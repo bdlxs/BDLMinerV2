@@ -285,7 +285,7 @@ struct Display {
 static DISPLAY: Mutex<Option<Display>> = Mutex::new(None);
 
 fn with(f: impl FnOnce(&mut dyn Screen, &mut View)) {
-    if let Ok(display_lock) = DISPLAY.lock() {
+    if let Ok(mut display_lock) = DISPLAY.lock() {
         if let Some(ref mut d) = display_lock.as_mut() {
             f(&mut *d.screen, &mut d.view);
         }
@@ -295,43 +295,41 @@ fn with(f: impl FnOnce(&mut dyn Screen, &mut View)) {
 /// Starts the panel at the configured brightness. False without a screen.
 pub fn begin(app: &App) -> bool {
     let s = app.settings();
-    let mut display = DISPLAY.lock();
-    if let Ok(ref mut display_lock) = display {
-        if display_lock.is_none() {
-            match open(s.rotation) {
-                Some(d) => {
-                    *display_lock = Some(Display {
-                        screen: d,
-                        view: bdlminer_app::ui_view::View::new(),
-                        #[cfg(feature = "gamma601")]
-                        gamma: bdlminer_app::ui_gamma::GammaView::new(),
-                    });
-                }
-                None => {
-                    app.log("[ui] display not found");
-                    return false;
-                }
+
+    let Ok(mut display_lock) = DISPLAY.lock() else {
+        app.log("[ui] display lock failed");
+        return false;
+    };
+
+    if display_lock.is_none() {
+        match open(s.rotation) {
+            Some(d) => {
+                *display_lock = Some(Display {
+                    screen: d,
+                    view: View::new(
+                        screen::accent(s.theme),
+                        s.language,
+                    ),
+                    #[cfg(feature = "gamma601")]
+                    gamma: bdlminer_app::ui_gamma::GammaView::new(),
+                });
+            }
+            None => {
+                app.log("[ui] display not found");
+                return false;
             }
         }
-    } else {
-        app.log("[ui] display lock failed");
-        return false;
     }
 
-    let display_lock = DISPLAY.lock();
-    if let Ok(display_lock) = display_lock {
-        if let Some(ref mut d) = display_lock.as_mut() {
-            // Continue with the display
-        } else {
-            app.log("[ui] display not initialized");
-            return false;
-        }
+    if let Some(d) = display_lock.as_mut() {
+        d.screen.brightness(
+            percent_to_level(app.brightness())
+        );
+        true
     } else {
-        app.log("[ui] display lock failed");
-        return false;
+        app.log("[ui] display not initialized");
+        false
     }
-    d.screen.brightness(percent_to_level(app.brightness()));
-    true
 }
 
 fn percent_to_level(percent: u8) -> u8 {
@@ -359,7 +357,7 @@ pub fn message(title: &str, line1: &str, line2: &str) {
 /// The Gamma's four rows (app::ui_gamma).
 #[cfg(feature = "gamma601")]
 fn gamma_lines(rows: [&str; 4], centered: bool) {
-    if let Ok(display_lock) = DISPLAY.lock() {
+    if let Ok(mut display_lock) = DISPLAY.lock() {
         if let Some(ref mut d) = display_lock.as_mut() {
             d.gamma.lines(&mut *d.screen, rows, centered, millis());
         }
@@ -401,7 +399,7 @@ fn set_brightness(percent: u8) {
 }
 
 fn invalidate() {
-    if let Ok(display_lock) = DISPLAY.lock() {
+    if let Ok(mut display_lock) = DISPLAY.lock() {
         if let Some(ref mut d) = display_lock.as_mut() {
             d.view.invalidate();
             #[cfg(feature = "gamma601")]

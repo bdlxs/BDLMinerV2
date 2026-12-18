@@ -1019,5 +1019,5 @@ pub fn values(v: &Settings, board: &BoardProfile, secrets: bool) -> Map<String, 
 
 /// Whether the saved agent is one of the two choices.
 pub fn legacy_manual_agent(agent: &str) -> bool {
-    !agent.is_empty() && agent != NERD_MINER && !agent.starts_with("BDLMinerV1/") && !agent.starts_with("BDLMinerV2/")
+    !agent.is_empty() && agent != NERD_MINER && !agent.starts_with("BDLMinerV1/") && !agent.starts_with("BDLMinerV2/") && !agent.starts_with("BDLMinerV3/")
 }

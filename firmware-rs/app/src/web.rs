@@ -211,6 +211,7 @@ pub fn pool_diagnostics(app: &App) -> Value {
     let stats = app.miner.stats();
     let status = app.pool.status();
     let input = pool_diagnostics::Input {
+        algo: app.miner.algo(),
         connected: stats.pool_connected,
         work: stats.work_available,
         mask: stats.version_mask,
@@ -274,7 +275,7 @@ pub fn stats(app: &App, history: bool, owner: bool) -> Value {
         "address": if owner { s.btc_address.clone() } else { String::new() },
         "coin": s.coin().ticker(),
         "coin_name": s.coin().name(),
-        "algorithm": "SHA-256d",
+        "algorithm": if app.miner.algo() == bdlminer_core::work::Algo::Scrypt { "Scrypt" } else { "SHA-256d" },
         "address_type": address::parse(&s.btc_address, s.coin()).kind.name(),
         "lifetime": {"hashes": stats.lifetime_hashes as f64, "shares": stats.lifetime_shares, "blocks": stats.lifetime_blocks, "seconds": stats.lifetime_seconds},
         "history_revision": app.miner.history_revision(),
@@ -497,15 +498,29 @@ fn diagnostics(app: &App) -> Response {
         .map(|i| {
             let p = profiles[i];
             json!({"index": i, "name": stats.engine[i], "hashing_ms": p.hashing_us / 1000, "rest_ms": p.rest_ms,
-                   "waiting_ms": p.waiting_ms, "paused_ms": p.paused_ms})
+                   "waiting_ms": p.waiting_ms, "paused_ms": p.paused_ms,
+                   // V17.0 diagnostics: cumulative since boot, so a client
+                   // takes differences between two readings.
+                   "hashes": app.miner.engine_hashes(i) as f64,
+                   "cycles": p.cycles as f64, "cycle_hashes": p.cycle_hashes as f64,
+                   "min_batch_cycles_per_hash": p.min_batch_cycles_per_hash,
+                   "phase_samples": p.phase_samples as f64, "pbkdf2_cycles": p.pbkdf2_cycles as f64,
+                   "fill_cycles": p.fill_cycles as f64, "random_cycles": p.random_cycles as f64,
+                   "fill_min": p.fill_min, "random_min": p.random_min})
         })
         .collect();
+    let heap = app.system.heap_detail();
     Response::json(&json!({
         "uptime_s": app.miner.uptime_seconds(),
         "firmware": FW_VERSION,
         "boot_id": format!("{:x}", app.boot_id),
         "tls": {"handshakes": 0, "failures": 0, "total_ms": 0, "last_ms": 0},
         "engines": engines,
+        // New jobs published since boot (each one makes the workers refetch).
+        "job_seq": app.miner.board_seq(),
+        "memory": {"internal_free": heap.internal_free, "internal_largest": heap.internal_largest,
+                   "internal_min_free": heap.internal_min_free,
+                   "psram_free": heap.psram_free, "psram_largest": heap.psram_largest},
     }))
 }
 
