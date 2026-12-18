@@ -3,7 +3,7 @@
 [package]
 name = "bdlminer-esp"
 description = "BDLMiner V3 firmware for ESP32 boards (ESP-IDF)"
-version = "3.0.0-beta.1"
+version = "3.0.0-beta.2"
 edition = "2021"
 rust-version = "1.87"
 license = "GPL-3.0-only"

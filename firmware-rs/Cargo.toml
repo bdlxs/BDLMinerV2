@@ -8,7 +8,7 @@ members = ["core", "app", "host"]
 exclude = ["esp"]  # ESP32 firmware requires ESP-IDF, not available in CI
 
 [workspace.package]
-version = "3.0.0-beta.1"
+version = "3.0.0-beta.2"
 edition = "2021"
 rust-version = "1.87"
 license = "GPL-3.0-only"

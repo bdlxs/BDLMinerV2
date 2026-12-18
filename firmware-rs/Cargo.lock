@@ -26,7 +26,7 @@ checksum = "fd307490d624467aa6f74b0eabb77633d1f758a7b25f12bceb0b22e08d9726f6"
 
 [[package]]
 name = "bdlminer-app"
-version = "3.0.0-beta.1"
+version = "3.0.0-beta.2"
 dependencies = [
  "bdlminer-core",
  "p256",
@@ -37,7 +37,7 @@ dependencies = [
 
 [[package]]
 name = "bdlminer-core"
-version = "3.0.0-beta.1"
+version = "3.0.0-beta.2"
 dependencies = [
  "chacha20poly1305",
  "secp256k1",
@@ -46,7 +46,7 @@ dependencies = [
 
 [[package]]
 name = "bdlminer-host"
-version = "3.0.0-beta.1"
+version = "3.0.0-beta.2"
 dependencies = [
  "bdlminer-app",
  "bdlminer-core",
