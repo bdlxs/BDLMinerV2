@@ -1,0 +1,13 @@
+<div class="toolbar"><p class="muted" data-t="Your settings stay on this device.">Your settings stay on this device.</p><input id="search" type="search" autocomplete="off" data-placeholder="Find a setting…" placeholder="Find a setting…" aria-label="Find a setting"></div>
+<p class="msg" id="msg" role="status" aria-live="polite"></p>
+<form id="f" novalidate></form>
+<p class="muted" id="empty" hidden data-t="No matching settings.">No matching settings.</p>
+<section id="maintenance" class="maint" hidden aria-label="Maintenance">
+ <div class="card"><h2 data-t="Backup">Backup</h2><p id="backup-help" data-t="All settings and lifetime statistics.">All settings and lifetime statistics.</p>
+  <div class="actions"><button id="backup" class="ghost" type="button" disabled data-t="Download">Download</button><button id="restore" class="ghost" type="button" disabled data-t="Restore…">Restore…</button></div><input type="file" id="imp" accept=".json" hidden></div>
+ <div class="card"><h2 data-t="Firmware update">Firmware update</h2><p id="fw-help" data-t="Choose the .bin for this board. Settings and statistics are kept.">Choose the .bin for this board. Settings and statistics are kept.</p>
+  <div class="actions"><input type="file" id="fw" accept=".bin" aria-label="Firmware file"><button id="upload" type="button" disabled data-t="Update">Update</button></div><p class="msg" id="up" role="status" aria-live="polite"></p></div>
+ <div class="card"><h2 data-t="Restart">Restart</h2><p data-t="Restarts the device; settings and statistics are kept.">Restarts the device; settings and statistics are kept.</p>
+  <div class="actions"><button id="restart" class="ghost" type="button" disabled data-t="Restart miner">Restart miner</button></div></div>
+</section>
+<div class="savebar" id="savebar" hidden><span id="dirty"></span><button id="retry" class="ghost" type="button" hidden data-t="Retry">Retry</button><button id="discard" class="ghost" type="button" hidden data-t="Discard">Discard</button><button id="save" type="submit" form="f" disabled data-t="Save">Save</button></div>

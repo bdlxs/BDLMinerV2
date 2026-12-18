@@ -1,0 +1,54 @@
+<div id="health" class="banner" role="status" hidden></div>
+<dl class="grid stats" aria-label="Mining">
+ <div class="card stat"><dt><span data-t="Hashrate">Hashrate</span><span id="state" class="state" data-state="idle" role="status"></span></dt><dd class="value"><span id="hr">—</span><small id="hr-unit">H/s</small></dd><dd class="sub" id="hr-sub"></dd></div>
+ <div class="card stat"><dt data-t="Accepted shares">Accepted shares</dt><dd class="value" id="k-shares">—</dd><dd class="sub" id="k-shares-sub"></dd></div>
+ <div class="card stat"><dt data-t="Best difficulty">Best difficulty</dt><dd class="value" id="k-best">—</dd><dd class="sub" id="k-best-sub"></dd></div>
+ <div class="card stat"><dt data-t="Temperature">Temperature</dt><dd class="value" id="k-temp">—</dd><dd class="sub" id="k-temp-sub"></dd></div>
+</dl>
+
+<div class="grid">
+ <section class="card" aria-labelledby="chart-title">
+  <div class="card-head"><h2 id="chart-title" data-t="Hashrate history">Hashrate history</h2>
+   <div class="seg" role="group" id="ranges"><button type="button" data-range="3600">1 h</button><button type="button" data-range="21600">6 h</button><button type="button" data-range="86400">24 h</button></div></div>
+  <div class="chart-stats"><span class="k1"><b id="c-avg">—</b> <span data-t="average">average</span></span><span><span data-t="min">min</span> <b id="c-min">—</b></span><span><span data-t="max">max</span> <b id="c-max">—</b></span></div>
+  <div class="chart" id="chart" tabindex="0" role="img"></div>
+  <div class="chart-foot"><p class="sub" id="chart-note"></p><button type="button" class="link" id="csv" data-t="Download CSV">Download CSV</button></div>
+ </section>
+</div>
+
+<div class="grid cards">
+ <section class="card" aria-labelledby="pool-title">
+  <div class="card-head"><h2 id="pool-title" data-t="Pool">Pool</h2><span class="pill" id="pool-pill"></span></div>
+  <dl class="facts" id="pool"></dl>
+ </section>
+ <section class="card" aria-labelledby="engines-title">
+  <div class="card-head"><h2 id="engines-title" data-t="Engines">Engines</h2><span class="sub" id="engines-total"></span></div>
+  <div class="bar" id="engines" aria-hidden="true"></div>
+  <dl class="facts" id="engines-facts"></dl>
+ </section>
+ <section class="card" aria-labelledby="heat-title">
+  <h2 id="heat-title" data-t="Heat &amp; power">Heat &amp; power</h2>
+  <dl class="facts" id="heat"></dl>
+ </section>
+ <section class="card" aria-labelledby="system-title">
+  <h2 id="system-title" data-t="System">System</h2>
+  <dl class="facts" id="system"></dl>
+ </section>
+</div>
+
+<div class="grid more">
+ <details class="card" data-section="shares"><summary><span data-t="Shares">Shares</span><span class="hint" id="h-shares"></span></summary><div class="body"><ul class="list" id="shares-log"></ul><h3 data-t="Best shares">Best shares</h3><ul class="list" id="shares-top"></ul><dl class="facts" id="shares-facts"></dl></div></details>
+ <details class="card" data-section="network"><summary><span data-t="Network &amp; blocks">Network &amp; blocks</span><span class="hint" id="h-network"></span></summary><div class="body"><dl class="facts" id="network"></dl><h3 id="blocks-title" data-t="Recent blocks" hidden>Recent blocks</h3><ul class="list" id="blocks"></ul></div></details>
+ <details class="card" data-section="device"><summary><span data-t="Device">Device</span><span class="hint" id="h-device"></span></summary><div class="body"><dl class="facts" id="device"></dl><div id="crash"></div></div></details>
+ <details class="card" data-section="updates"><summary><span data-t="Updates">Updates</span><span class="hint" id="h-updates"></span></summary><div class="body"><dl class="facts" id="update"></dl><p class="msg" id="update-msg" role="status"></p><div class="actions"><button type="button" class="ghost" id="update-check" data-t="Check now">Check now</button><button type="button" id="update-install" hidden data-t="Install">Install</button></div></div></details>
+ <details class="card" data-section="diagnostics"><summary><span data-t="Diagnostics">Diagnostics</span><span class="hint" id="h-diagnostics"></span></summary><div class="body">
+  <dl class="facts" id="diag"></dl><p class="msg" id="diag-msg" role="status"></p>
+  <div class="actions"><button type="button" class="ghost" id="pool-check" data-t="Check pool">Check pool</button></div>
+  <h3 data-t="Ten-minute measurement">Ten-minute measurement</h3>
+  <p class="sub" data-t="Counts the hashes really computed over ten minutes of uptime. Keep this tab visible.">Counts the hashes really computed over ten minutes of uptime. Keep this tab visible.</p>
+  <p class="msg" id="bench-msg" role="status" aria-live="polite"></p>
+  <div class="actions"><button type="button" id="bench-start" data-t="Start">Start</button><button type="button" class="ghost" id="bench-stop" disabled data-t="Finish now">Finish now</button><button type="button" class="ghost" id="bench-save" disabled data-t="Download report">Download report</button></div>
+ </div></details>
+ <details class="card" data-section="peers" id="peers-card" hidden><summary><span data-t="Other miners">Other miners</span><span class="hint" id="h-peers"></span></summary><div class="body"><dl class="facts" id="peers"></dl></div></details>
+</div>
+<p class="foot" id="foot"></p>

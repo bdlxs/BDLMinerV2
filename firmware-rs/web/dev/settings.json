@@ -1,0 +1,615 @@
+{
+"capabilities": {
+"display_pages": 8,
+"firmware_env": "m5stickc-plus2-rust",
+"ota": true,
+"thermal_steps": true,
+"user_agents": [
+"NerdMinerV2",
+"BDLMinerV3/3.0.0-beta.1"
+]
+},
+"portal": {
+"name": "BDLMiner-XXXX",
+"password": "********"
+},
+"schema": [
+[
+"coin",
+"number",
+"Pool",
+"Cryptocurrency",
+{
+"max": 9,
+"min": 0
+}
+],
+[
+"pool",
+"text",
+"Pool",
+"Pool host",
+{}
+],
+[
+"port",
+"number",
+"Pool",
+"Pool port",
+{
+"max": 65535,
+"min": 1
+}
+],
+[
+"addr",
+"text",
+"Pool",
+"Payout address or pool account (optionally .worker)",
+{}
+],
+[
+"pass",
+"text",
+"Pool",
+"Pool password",
+{}
+],
+[
+"diff",
+"decimal",
+"Pool",
+"Suggested share difficulty",
+{
+"min": 0
+}
+],
+[
+"proto",
+"number",
+"Pool",
+"Main pool protocol",
+{
+"max": 1,
+"min": 0
+}
+],
+[
+"sv2key",
+"text",
+"Pool",
+"Main pool Stratum V2 authority key",
+{}
+],
+[
+"ua",
+"text",
+"Pool",
+"User agent",
+{}
+],
+[
+"pool2",
+"text",
+"Pool",
+"Backup pool host (empty = none)",
+{}
+],
+[
+"port2",
+"number",
+"Pool",
+"Backup pool port",
+{
+"max": 65535,
+"min": 1
+}
+],
+[
+"proto2",
+"number",
+"Pool",
+"Backup pool protocol",
+{
+"max": 1,
+"min": 0
+}
+],
+[
+"sv2key2",
+"text",
+"Pool",
+"Backup pool Stratum V2 authority key",
+{}
+],
+[
+"rotateh",
+"number",
+"Pool",
+"Alternate main / backup pool every N hours (0 = only on failure)",
+{
+"max": 255,
+"min": 0
+}
+],
+[
+"bright",
+"number",
+"Display",
+"Brightness (%)",
+{
+"max": 100,
+"min": 0
+}
+],
+[
+"rot",
+"number",
+"Display",
+"Rotation (0-3)",
+{
+"max": 3,
+"min": 0
+}
+],
+[
+"autorot",
+"bool",
+"Display",
+"Rotate with the accelerometer (M5 devices)",
+{}
+],
+[
+"lang",
+"number",
+"Display",
+"Language: 0 English, 1 French",
+{
+"max": 1,
+"min": 0
+}
+],
+[
+"theme",
+"number",
+"Display",
+"Colour theme (0 orange, 1 green, 2 blue, 3 purple, 4 pink)",
+{
+"max": 4,
+"min": 0
+}
+],
+[
+"cycle",
+"number",
+"Display",
+"Next screen every N seconds (0 = off)",
+{
+"max": 255,
+"min": 0
+}
+],
+[
+"customscreen",
+"bool",
+"Display",
+"Custom mining screen",
+{}
+],
+[
+"screen0",
+"number",
+"Display",
+"First screen metric",
+{
+"max": 8,
+"min": 1
+}
+],
+[
+"screen1",
+"number",
+"Display",
+"Second screen metric",
+{
+"max": 8,
+"min": 1
+}
+],
+[
+"screen2",
+"number",
+"Display",
+"Third screen metric",
+{
+"max": 8,
+"min": 1
+}
+],
+[
+"screen3",
+"number",
+"Display",
+"Fourth screen metric",
+{
+"max": 8,
+"min": 1
+}
+],
+[
+"pages",
+"number",
+"Display",
+"Enabled screens",
+{
+"max": 255,
+"min": 1
+}
+],
+[
+"nightfrom",
+"number",
+"Display",
+"Night mode from hour (0-23, 255 = off)",
+{
+"max": 255,
+"min": 0
+}
+],
+[
+"nightto",
+"number",
+"Display",
+"Night mode until hour (0-23)",
+{
+"max": 255,
+"min": 0
+}
+],
+[
+"beep",
+"bool",
+"Display",
+"Beep on a 32-bit share",
+{}
+],
+[
+"tz",
+"text",
+"Display",
+"Timezone (POSIX TZ, e.g. CET-1CEST,M3.5.0,M10.5.0/3 or UTC0)",
+{}
+],
+[
+"fiat",
+"text",
+"Display",
+"Price currency (USD, EUR, GBP, CAD, CHF, AUD, JPY)",
+{}
+],
+[
+"ntfy",
+"text",
+"Notifications",
+"ntfy topic (empty = off)",
+{}
+],
+[
+"ntfysrv",
+"text",
+"Notifications",
+"ntfy server",
+{}
+],
+[
+"notify32",
+"bool",
+"Notifications",
+"Also notify every 32-bit share",
+{}
+],
+[
+"hook",
+"secret",
+"Notifications",
+"Webhook URL: JSON POST for Discord, Telegram... (empty = off, holds its token)",
+{}
+],
+[
+"alertpct",
+"number",
+"Notifications",
+"Alert when hashrate stays below this % of normal (0 = off)",
+{
+"max": 100,
+"min": 0
+}
+],
+[
+"alertmin",
+"number",
+"Notifications",
+"... for this many minutes",
+{
+"max": 240,
+"min": 1
+}
+],
+[
+"summary",
+"number",
+"Notifications",
+"Daily summary at this hour (0-23, 255 = off)",
+{
+"max": 255,
+"min": 0
+}
+],
+[
+"maxtemp",
+"number",
+"Safety",
+"Pause mining above this temperature in C (0 = off)",
+{
+"max": 255,
+"min": 0
+}
+],
+[
+"power",
+"number",
+"Safety",
+"Mining power on USB and battery (0-100%, 0 = paused)",
+{
+"max": 100,
+"min": 0
+}
+],
+[
+"rebooth",
+"number",
+"Safety",
+"Restart after N hours without an accepted share (0 = off)",
+{
+"max": 255,
+"min": 0
+}
+],
+[
+"saver",
+"bool",
+"Safety",
+"Battery saver: dim and mine at half speed on battery",
+{}
+],
+[
+"wifi2",
+"text",
+"Network",
+"Fallback WiFi 1 name",
+{}
+],
+[
+"wpass2",
+"secret",
+"Network",
+"Fallback WiFi 1 password",
+{}
+],
+[
+"wifi3",
+"text",
+"Network",
+"Fallback WiFi 2 name",
+{}
+],
+[
+"wpass3",
+"secret",
+"Network",
+"Fallback WiFi 2 password",
+{}
+],
+[
+"mqtt",
+"text",
+"Network",
+"MQTT broker for Home Assistant (empty = off)",
+{}
+],
+[
+"mqttport",
+"number",
+"Network",
+"MQTT port",
+{
+"max": 65535,
+"min": 1
+}
+],
+[
+"mqttuser",
+"text",
+"Network",
+"MQTT user",
+{}
+],
+[
+"mqttpass",
+"secret",
+"Network",
+"MQTT password",
+{}
+],
+[
+"peers",
+"text",
+"Network",
+"Other miners on the dashboard (comma separated IPs or names)",
+{}
+],
+[
+"webpass",
+"secret",
+"Network",
+"Web password (optional: protects settings and firmware update; empty = open)",
+{}
+],
+[
+"update",
+"number",
+"Network",
+"Updates from GitHub: 0 off, 1 check and offer, 2 install automatically",
+{
+"max": 2,
+"min": 0
+}
+],
+[
+"channel",
+"number",
+"Network",
+"Update channel",
+{
+"max": 1,
+"min": 0
+}
+],
+[
+"count",
+"bool",
+"Network",
+"Anonymous usage count: once a day, download a 2-byte file of this version's release (nothing is sent)",
+{}
+],
+[
+"sharehr",
+"bool",
+"Network",
+"Share my hashrate anonymously: every 5 minutes, send the version, the board, the cryptocurrency and the hashrate",
+{}
+],
+[
+"sharepool",
+"bool",
+"Network",
+"Share my pool anonymously: optional public pool group, only with hashrate sharing",
+{}
+],
+[
+"remote",
+"bool",
+"Network",
+"Private remote monitoring (optional, by payout address)",
+{}
+],
+[
+"remotekey",
+"secret",
+"Network",
+"Optional private remote access key (64 lowercase hexadecimal characters)",
+{}
+],
+[
+"rname",
+"text",
+"Network",
+"Name in my remote dashboard",
+{}
+]
+],
+"values": {
+"addr": "ltc1qexampleaddress0000000000000000000.worker",
+"alertmin": 15,
+"alertpct": 50,
+"autorot": false,
+"beep": true,
+"bright": 100,
+"channel": 0,
+"coin": 8,
+"count": true,
+"customscreen": false,
+"cycle": 0,
+"diff": 1.0,
+"fiat": "USD",
+"hook": "",
+"lang": 0,
+"maxtemp": 65,
+"mqtt": "",
+"mqttpass": "",
+"mqttport": 1883,
+"mqttuser": "",
+"nightfrom": 255,
+"nightto": 255,
+"notify32": false,
+"ntfy": "",
+"ntfysrv": "ntfy.sh",
+"pages": 255,
+"pass": "",
+"peers": "",
+"pool": "pool.example.com",
+"pool2": "",
+"port": 3433,
+"port2": 3333,
+"power": 100,
+"proto": 0,
+"proto2": 0,
+"rebooth": 0,
+"remote": false,
+"remotekey": "",
+"rname": "",
+"rot": 1,
+"rotateh": 0,
+"saver": false,
+"screen0": 1,
+"screen1": 2,
+"screen2": 4,
+"screen3": 3,
+"sharehr": true,
+"sharepool": true,
+"summary": 20,
+"sv2key": "",
+"sv2key2": "",
+"theme": 0,
+"tz": "CET-1CEST,M3.5.0,M10.5.0/3",
+"ua": "BDLMinerV3/3.0.0-beta.1",
+"uaauto": false,
+"update": 2,
+"webpass": "",
+"wifi2": "",
+"wifi3": "",
+"wpass2": "",
+"wpass3": ""
+},
+"live": [
+"bright",
+"rot",
+"autorot",
+"lang",
+"theme",
+"cycle",
+"customscreen",
+"screen0",
+"screen1",
+"screen2",
+"screen3",
+"pages",
+"nightfrom",
+"nightto",
+"beep",
+"notify32",
+"alertpct",
+"alertmin",
+"summary",
+"maxtemp",
+"power",
+"rebooth",
+"saver",
+"update",
+"channel",
+"count",
+"sharehr",
+"sharepool",
+"remote"
+]
+}

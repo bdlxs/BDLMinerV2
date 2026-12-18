@@ -78,19 +78,20 @@ impl Response {
     }
 }
 
-// The maintained sources of the pages (web/), embedded as they are.
-const STYLE: &[u8] = include_bytes!("../../../web/style.css");
-const COMMON: &[u8] = include_bytes!("../../../web/common.js");
-const DASHBOARD_JS: &[u8] = include_bytes!("../../../web/dashboard.js");
-const SETTINGS_JS: &[u8] = include_bytes!("../../../web/settings.js");
-const LOG_JS: &[u8] = include_bytes!("../../../web/log.js");
-const ICON_192: &[u8] = include_bytes!("../../../web/icon-192.png");
-const ICON_512: &[u8] = include_bytes!("../../../web/icon-512.png");
-const MANIFEST: &[u8] = include_bytes!("../../../web/manifest.webmanifest");
-const HEADER: &str = include_str!("../../../web/header.html");
-const DASHBOARD: &str = include_str!("../../../web/dashboard.html");
-const SETTINGS_PAGE: &str = include_str!("../../../web/settings.html");
-const LOG_PAGE: &str = include_str!("../../../web/log.html");
+// The V3 pages (firmware-rs/web/), embedded as they are. The V2 firmware
+// keeps its own interface in the repository's top-level web/.
+const STYLE: &[u8] = include_bytes!("../../web/style.css");
+const COMMON: &[u8] = include_bytes!("../../web/common.js");
+const DASHBOARD_JS: &[u8] = include_bytes!("../../web/dashboard.js");
+const SETTINGS_JS: &[u8] = include_bytes!("../../web/settings.js");
+const LOG_JS: &[u8] = include_bytes!("../../web/log.js");
+const ICON_192: &[u8] = include_bytes!("../../web/icon-192.png");
+const ICON_512: &[u8] = include_bytes!("../../web/icon-512.png");
+const MANIFEST: &[u8] = include_bytes!("../../web/manifest.webmanifest");
+const HEADER: &str = include_str!("../../web/header.html");
+const DASHBOARD: &str = include_str!("../../web/dashboard.html");
+const SETTINGS_PAGE: &str = include_str!("../../web/settings.html");
+const LOG_PAGE: &str = include_str!("../../web/log.html");
 
 /// Cache-busting version of the assets, like tools/make_web.py's: hashed
 /// once, piece by piece from flash (the ~170 KB of sources gathered in one
@@ -122,14 +123,12 @@ pub fn web_version() -> String {
 fn page(app: &App, title: &str, body: &str, script: &str) -> Response {
     let lang = if app.settings().language == 1 { "fr" } else { "en" };
     let v = web_version();
-    let header = HEADER.replace("BDLMiner V2", "BDLMiner V3").replace("<b>V2</b>", "<b>V3</b>");
-    let body = body.replace("BDLMiner V2", "BDLMiner V3");
     let html = format!(
        "<!doctype html><html lang=\"{lang}\"><head><title>{title}</title><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><meta name=\"color-scheme\" content=\"dark\">\
-<meta name=\"theme-color\" content=\"#0a0d12\"><meta name=\"mobile-web-app-capable\" content=\"yes\"><meta name=\"apple-mobile-web-app-capable\" content=\"yes\"><meta name=\"apple-mobile-web-app-status-bar-style\" content=\"black\">\
+<meta name=\"theme-color\" content=\"#0b0e13\"><meta name=\"mobile-web-app-capable\" content=\"yes\"><meta name=\"apple-mobile-web-app-capable\" content=\"yes\"><meta name=\"apple-mobile-web-app-status-bar-style\" content=\"black\">\
 <link rel=\"manifest\" href=\"/manifest.webmanifest\"><link rel=\"icon\" type=\"image/png\" href=\"/assets/icon-192.png\"><link rel=\"apple-touch-icon\" href=\"/assets/icon-192.png\">\
 <link rel=\"stylesheet\" href=\"/assets/style.css?v={v}\"><script>const LANG='{lang}';</script><script defer src=\"/assets/common.js?v={v}\"></script>\
-<script defer src=\"/assets/{script}.js?v={v}\"></script></head><body>{header}{body}</div></div></body></html>"
+<script defer src=\"/assets/{script}.js?v={v}\"></script></head><body>{HEADER}{body}</main></body></html>"
    );
     Response::new(200, "text/html; charset=utf-8", html).no_store()
 }
@@ -140,8 +139,7 @@ fn asset(mime: &'static str, data: &'static [u8]) -> Response {
 }
 
 fn manifest() -> Response {
-    let body = String::from_utf8_lossy(MANIFEST).replace("BDLMiner V2", "BDLMiner V3");
-    Response::new(200, "application/manifest+json", body).header("Cache-Control", "public, max-age=31536000, immutable")
+    Response::new(200, "application/manifest+json", MANIFEST).header("Cache-Control", "public, max-age=31536000, immutable")
 }
 
 const ACCENTS: [&str; 5] = ["#f7931a", "#38d07a", "#3b9cf6", "#a66bf5", "#ec5aa0"];

@@ -1,0 +1,55 @@
+00:17:36 [stats] 0.06 kH/s | shares 0 ok / 0 rejected | best 2.145755 (ever 723.856331) | Mining | internal 86 KB free (block 68 KB), PSRAM 1823 of 2048 KB free
+00:17:39 [pool] new block 3616426, job e3e diff=8
+00:18:06 [stats] 0.06 kH/s | shares 0 ok / 0 rejected | best 2.145755 (ever 723.856331) | Mining | internal 86 KB free (block 68 KB), PSRAM 1823 of 2048 KB free
+00:18:16 [pool] new block 3616427, job e3f diff=8
+00:18:36 [stats] 0.06 kH/s | shares 0 ok / 0 rejected | best 2.145755 (ever 723.856331) | Mining | internal 85 KB free (block 68 KB), PSRAM 1823 of 2048 KB free
+00:19:06 [stats] 0.06 kH/s | shares 0 ok / 0 rejected | best 2.145755 (ever 723.856331) | Mining | internal 85 KB free (block 68 KB), PSRAM 1823 of 2048 KB free
+00:19:29 [pool] new block 3616428, job e41 diff=8
+00:19:36 [stats] 0.06 kH/s | shares 0 ok / 0 rejected | best 2.145755 (ever 723.856331) | Mining | internal 86 KB free (block 68 KB), PSRAM 1823 of 2048 KB free
+00:20:06 [stats] 0.06 kH/s | shares 0 ok / 0 rejected | best 2.145755 (ever 723.856331) | Mining | internal 86 KB free (block 68 KB), PSRAM 1823 of 2048 KB free
+00:20:25 [pool] Disconnected
+00:20:27 [pool] Connecting pool.example.com
+00:20:28 [pool] Subscribing
+00:20:28 [pool] Stratum V1 user agent "…"
+00:20:28 [pool] Mining
+00:20:28 [pool] difficulty 8
+00:20:28 [pool] new block 3616428, job e42 diff=8
+00:20:37 [stats] 0.06 kH/s | shares 0 ok / 0 rejected | best 2.145755 (ever 723.856331) | Mining | internal 85 KB free (block 68 KB), PSRAM 1823 of 2048 KB free
+00:21:07 [stats] 0.06 kH/s | shares 0 ok / 0 rejected | best 2.145755 (ever 723.856331) | Mining | internal 85 KB free (block 68 KB), PSRAM 1823 of 2048 KB free
+00:21:31 [pool] new block 3616429, job e44 diff=8
+00:21:37 [stats] 0.06 kH/s | shares 0 ok / 0 rejected | best 2.145755 (ever 723.856331) | Mining | internal 85 KB free (block 68 KB), PSRAM 1822 of 2048 KB free
+00:22:07 [stats] 0.06 kH/s | shares 0 ok / 0 rejected | best 2.145755 (ever 723.856331) | Mining | internal 85 KB free (block 68 KB), PSRAM 1822 of 2048 KB free
+00:22:37 [stats] 0.06 kH/s | shares 0 ok / 0 rejected | best 2.145755 (ever 723.856331) | Mining | internal 85 KB free (block 68 KB), PSRAM 1822 of 2048 KB free
+00:22:58 [pool] new block 3616430, job e46 diff=8
+00:23:07 [stats] 0.06 kH/s | shares 0 ok / 0 rejected | best 2.145755 (ever 723.856331) | Mining | internal 85 KB free (block 68 KB), PSRAM 1822 of 2048 KB free
+00:23:37 [stats] 0.06 kH/s | shares 0 ok / 0 rejected | best 2.145755 (ever 723.856331) | Mining | internal 85 KB free (block 68 KB), PSRAM 1822 of 2048 KB free
+00:24:07 [stats] 0.06 kH/s | shares 0 ok / 0 rejected | best 2.145755 (ever 723.856331) | Mining | internal 85 KB free (block 68 KB), PSRAM 1822 of 2048 KB free
+00:24:37 [stats] 0.06 kH/s | shares 0 ok / 0 rejected | best 2.145755 (ever 723.856331) | Mining | internal 85 KB free (block 68 KB), PSRAM 1822 of 2048 KB free
+00:25:07 [stats] 0.06 kH/s | shares 0 ok / 0 rejected | best 2.145755 (ever 723.856331) | Mining | internal 85 KB free (block 68 KB), PSRAM 1822 of 2048 KB free
+00:25:37 [stats] 0.06 kH/s | shares 0 ok / 0 rejected | best 2.145755 (ever 723.856331) | Mining | internal 85 KB free (block 68 KB), PSRAM 1822 of 2048 KB free
+00:26:07 [stats] 0.06 kH/s | shares 0 ok / 0 rejected | best 2.145755 (ever 723.856331) | Mining | internal 85 KB free (block 68 KB), PSRAM 1822 of 2048 KB free
+00:26:37 [stats] 0.06 kH/s | shares 0 ok / 0 rejected | best 2.145755 (ever 723.856331) | Mining | internal 85 KB free (block 68 KB), PSRAM 1822 of 2048 KB free
+00:27:07 [stats] 0.06 kH/s | shares 0 ok / 0 rejected | best 2.145755 (ever 723.856331) | Mining | internal 85 KB free (block 68 KB), PSRAM 1822 of 2048 KB free
+00:27:37 [stats] 0.06 kH/s | shares 0 ok / 0 rejected | best 2.145755 (ever 723.856331) | Mining | internal 85 KB free (block 68 KB), PSRAM 1822 of 2048 KB free
+00:28:07 [stats] 0.06 kH/s | shares 0 ok / 0 rejected | best 2.145755 (ever 723.856331) | Mining | internal 85 KB free (block 68 KB), PSRAM 1822 of 2048 KB free
+00:28:37 [stats] 0.06 kH/s | shares 0 ok / 0 rejected | best 2.145755 (ever 723.856331) | Mining | internal 85 KB free (block 68 KB), PSRAM 1822 of 2048 KB free
+00:29:04 [pool] new block 3616431, job e4c diff=8
+00:29:07 [stats] 0.06 kH/s | shares 0 ok / 0 rejected | best 2.145755 (ever 723.856331) | Mining | internal 85 KB free (block 68 KB), PSRAM 1822 of 2048 KB free
+00:29:27 [pool] new block 3616432, job e4d diff=8
+00:29:37 [stats] 0.06 kH/s | shares 0 ok / 0 rejected | best 2.145755 (ever 723.856331) | Mining | internal 86 KB free (block 68 KB), PSRAM 1822 of 2048 KB free
+00:30:07 [stats] 0.06 kH/s | shares 0 ok / 0 rejected | best 2.145755 (ever 723.856331) | Mining | internal 86 KB free (block 68 KB), PSRAM 1822 of 2048 KB free
+00:30:08 [pool] new block 3616433, job e4e diff=8
+00:30:18 [pool] new block 3616434, job e4f diff=8
+00:30:32 [pool] Disconnected
+00:30:34 [pool] Connecting pool.example.com
+00:30:34 [pool] Subscribing
+00:30:34 [pool] Stratum V1 user agent "…"
+00:30:34 [pool] Mining
+00:30:34 [pool] difficulty 8
+00:30:34 [pool] new block 3616434, job e4f diff=8
+00:30:37 [stats] 0.06 kH/s | shares 0 ok / 0 rejected | best 2.145755 (ever 723.856331) | Mining | internal 85 KB free (block 68 KB), PSRAM 1822 of 2048 KB free
+00:31:07 [stats] 0.05 kH/s | shares 0 ok / 0 rejected | best 2.145755 (ever 723.856331) | Mining | internal 85 KB free (block 68 KB), PSRAM 1822 of 2048 KB free
+00:31:37 [stats] 0.06 kH/s | shares 0 ok / 0 rejected | best 2.145755 (ever 723.856331) | Mining | internal 85 KB free (block 68 KB), PSRAM 1822 of 2048 KB free
+00:32:07 [stats] 0.06 kH/s | shares 0 ok / 0 rejected | best 2.145755 (ever 723.856331) | Mining | internal 85 KB free (block 68 KB), PSRAM 1822 of 2048 KB free
+00:32:37 [stats] 0.06 kH/s | shares 0 ok / 0 rejected | best 2.145755 (ever 723.856331) | Mining | internal 85 KB free (block 68 KB), PSRAM 1822 of 2048 KB free
+00:33:07 [stats] 0.06 kH/s | shares 0 ok / 0 rejected | best 2.145755 (ever 723.856331) | Mining | internal 85 KB free (block 68 KB), PSRAM 1822 of 2048 KB free
