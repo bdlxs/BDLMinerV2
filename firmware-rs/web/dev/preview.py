@@ -11,6 +11,7 @@ from pathlib import Path
 
 DEV = Path(__file__).resolve().parent
 WEB = DEV.parent
+ASSETS = {'style.css', 'common.js', 'dashboard.js', 'settings.js', 'log.js', 'icon-192.png', 'icon-512.png'}
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8765
 LANG = sys.argv[2] if len(sys.argv) > 2 else 'fr'
 STATS = json.loads((DEV / 'stats.json').read_text())
@@ -59,7 +60,11 @@ class Handler(BaseHTTPRequestHandler):
         if path == '/log':
             return self.send(page('BDLMiner V3 log', 'log.html', 'log'), 'text/html; charset=utf-8')
         if path.startswith('/assets/'):
-            f = WEB / path[len('/assets/'):]
+            # Only the files the firmware embeds: no path outside web/.
+            name = path[len('/assets/'):]
+            if name not in ASSETS:
+                return self.send('Not found', 'text/plain', 404)
+            f = WEB / name
             return self.send(f.read_bytes(), TYPES.get(f.suffix, 'application/octet-stream'))
         if path == '/api/stats':
             return self.send(json.dumps(stats()))
