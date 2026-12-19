@@ -7,7 +7,7 @@ cd "$(dirname "$0")/../.."
 JSON=.pio/libdeps/esp32-headless/ArduinoJson/src
 [ -d "$JSON" ] || pio pkg install -e esp32-headless >/dev/null
 mkdir -p .pio/host
-CORE="src/core/sha256.cpp src/core/work.cpp src/core/stratum.cpp src/core/address.cpp src/core/fill.cpp"
+CORE="src/core/sha256.cpp src/core/work.cpp src/core/stratum.cpp src/core/address.cpp src/core/fill.cpp src/core/coinbase.cpp"
 if [ "$1" = "pool" ]; then
     shift
     g++ -std=c++17 -O2 -Wall -pthread -Isrc -I"$JSON" test/host/pool_test.cpp $CORE -o .pio/host/pool_test
@@ -16,6 +16,8 @@ fi
 g++ -std=c++17 -O2 -Wall -Isrc -I"$JSON" test/host/test_core.cpp src/core/bm1397.cpp src/core/bm1370.cpp $CORE -o .pio/host/test_core
 .pio/host/test_core
 python3 test/host/test_sha256_oracle.py
+g++ -std=c++17 -O1 -g -Wall -fsanitize=address,undefined -fno-sanitize-recover=undefined -Isrc -I"$JSON" test/host/test_coinbase.cpp $CORE -o .pio/host/test_coinbase
+.pio/host/test_coinbase
 g++ -std=c++17 -O2 -Wall -Isrc test/host/test_v2_core.cpp -o .pio/host/test_v2_core
 .pio/host/test_v2_core
 g++ -std=c++17 -O2 -Wall -Isrc -I"$JSON" test/host/test_bm1370.cpp src/core/bm1370.cpp $CORE -o .pio/host/test_bm1370

@@ -213,7 +213,32 @@ function browserPoolView(j){
  return browserPool.view;
 }
 // Renders one statistics snapshot, from the live stream or a poll.
-function show(j){
+// Current job: the decoded coinbase, fetched again for a new block or after a minute.
+let jobHeight=-1,jobAt=0,jobBusy=false,jobCoin='BTC';
+async function refreshJob(j){
+ const height=j&&j.network?j.network.height:0;jobCoin=(j&&j.coin)||'BTC';
+ if(jobBusy||(height===jobHeight&&Date.now()-jobAt<60000))return;
+ jobBusy=true;jobHeight=height;jobAt=Date.now();
+ try{renderJob(await request('/api/job'))}catch(e){renderJob(null)}finally{jobBusy=false}
+}
+function renderJob(job){
+ const panel=document.getElementById('job-panel');if(!panel)return;
+ panel.hidden=!job||!Array.isArray(job.outputs);if(panel.hidden)return;
+ const amount=v=>(v/1e8).toFixed(8)+' '+(jobCoin==='AUTO'?'':jobCoin);
+ const payout={solo:t('Your address is paid directly'),pool:t('The pool collects the rewards')}[job.payout]||t('Payout not identified');
+ document.getElementById('job-grid').replaceChildren(
+  tile(t('Block height'),job.height?String(job.height):'—',job.tag||''),
+  tile(t('Payout'),payout,''),
+  tile(t('Outputs'),String(job.output_count),t('total')+COLON+amount(job.total)));
+ const rows=job.outputs.map(o=>{const row=document.createElement('div');row.className='job-output'+(o.mine?' mine':'');
+  const who=document.createElement('span');who.className='job-address';who.textContent=o.address||o.kind;
+  const what=document.createElement('span');what.className='s';what.textContent=o.kind+(o.mine?' · '+t('your address'):'');
+  const value=document.createElement('strong');value.textContent=amount(o.value);
+  row.append(who,what,value);return row});
+ if(job.output_count>job.outputs.length){const more=document.createElement('p');more.className='s';more.textContent='+'+(job.output_count-job.outputs.length)+' '+t('more outputs');rows.push(more)}
+ document.getElementById('job-outputs').replaceChildren(...rows);
+}
+function show(j){refreshJob(j);
  {const m=j?.market,pv=j?.pool_view;
   if(!m||!pv||!j.pool||!j.shares||!j.best||!j.network||!j.lifetime||!Array.isArray(j.engines)||
      ![j.hashrate,j.uptime_s,j.total_hashes,j.shares.accepted,j.shares.rejected].every(v=>Number.isFinite(v)&&v>=0))

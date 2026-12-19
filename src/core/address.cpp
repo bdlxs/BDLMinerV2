@@ -206,6 +206,138 @@ static bool parseCashAddr(const std::string &addr, Info &info, unsigned selected
     return true;
 }
 
+namespace {
+
+std::string base58Check(const uint8_t *payload, size_t length) {
+    std::vector<uint8_t> bytes(payload, payload + length);
+    uint8_t hash[32];
+    sha::sha256d(bytes.data(), bytes.size(), hash);
+    bytes.insert(bytes.end(), hash, hash + 4);
+    std::vector<uint8_t> digits;  // base 58, least significant first
+    for (uint8_t byte : bytes) {
+        uint32_t carry = byte;
+        for (uint8_t &d : digits) { carry += uint32_t(d) << 8; d = carry % 58; carry /= 58; }
+        while (carry) { digits.push_back(carry % 58); carry /= 58; }
+    }
+    std::string out;
+    for (uint8_t byte : bytes) { if (byte) break; out += '1'; }
+    for (auto it = digits.rbegin(); it != digits.rend(); ++it) out += kBase58[*it];
+    return out;
+}
+
+std::string bech32(const char *hrp, unsigned version, const uint8_t *program, size_t length) {
+    std::vector<uint8_t> data{uint8_t(version)};
+    uint32_t acc = 0;
+    int bits = 0;
+    for (size_t i = 0; i < length; ++i) {
+        acc = (acc << 8) | program[i];
+        bits += 8;
+        while (bits >= 5) { bits -= 5; data.push_back((acc >> bits) & 31); }
+    }
+    if (bits) data.push_back((acc << (5 - bits)) & 31);
+    std::vector<uint8_t> values;
+    for (const char *c = hrp; *c; ++c) values.push_back(uint8_t(*c) >> 5);
+    values.push_back(0);
+    for (const char *c = hrp; *c; ++c) values.push_back(uint8_t(*c) & 31);
+    values.insert(values.end(), data.begin(), data.end());
+    values.insert(values.end(), 6, 0);
+    uint32_t mod = polymod(values) ^ (version ? kBech32mConst : kBech32Const);
+    std::string out = std::string(hrp) + '1';
+    for (uint8_t d : data) out += kBech32[d];
+    for (int i = 0; i < 6; ++i) out += kBech32[(mod >> (5 * (5 - i))) & 31];
+    return out;
+}
+
+// Base58Check payload (version byte + 20-byte hash), checksum verified.
+bool base58Payload(const std::string &s, uint8_t out[21]) {
+    if (s.size() < 26 || s.size() > 35) return false;
+    uint8_t num[25] = {0};
+    for (char c : s) {
+        const char *p = c ? strchr(kBase58, c) : nullptr;
+        if (!p) return false;
+        uint32_t carry = uint32_t(p - kBase58);
+        for (int i = 24; i >= 0; i--) { carry += 58u * num[i]; num[i] = carry & 0xFF; carry >>= 8; }
+        if (carry) return false;
+    }
+    uint8_t hash[32];
+    sha::sha256d(num, 21, hash);
+    if (memcmp(hash, num + 21, 4)) return false;
+    memcpy(out, num, 21);
+    return true;
+}
+
+// Witness version and program of a SegWit address already checked by parse().
+bool segwitProgram(const std::string &addr, unsigned &version, std::vector<uint8_t> &program) {
+    std::string s;
+    for (char c : addr) s += char(tolower((unsigned char)c));
+    size_t sep = s.rfind('1');
+    if (sep == std::string::npos || sep + 8 > s.size()) return false;
+    std::vector<uint8_t> data;
+    for (size_t i = sep + 1; i < s.size(); ++i) {
+        const char *p = strchr(kBech32, s[i]);
+        if (!p) return false;
+        data.push_back(uint8_t(p - kBech32));
+    }
+    version = data[0];
+    program.clear();
+    uint32_t acc = 0;
+    int bits = 0;
+    for (size_t i = 1; i + 6 < data.size(); ++i) {
+        acc = ((acc << 5) | data[i]) & 0xFFF;
+        bits += 5;
+        if (bits >= 8) { bits -= 8; program.push_back((acc >> bits) & 0xFF); }
+    }
+    return program.size() >= 2 && program.size() <= 40;
+}
+
+}  // namespace
+
+std::string encode(const uint8_t *script, size_t length, unsigned selectedCoin) {
+    const coin::Params p = coin::params(selectedCoin);
+    uint8_t payload[21];
+    if (length == 25 && script[0] == 0x76 && script[1] == 0xa9 && script[2] == 20 && script[23] == 0x88 && script[24] == 0xac) {
+        payload[0] = p.p2pkh; memcpy(payload + 1, script + 3, 20);
+        return base58Check(payload, 21);
+    }
+    if (length == 23 && script[0] == 0xa9 && script[1] == 20 && script[22] == 0x87) {
+        payload[0] = p.p2sh; memcpy(payload + 1, script + 2, 20);
+        return base58Check(payload, 21);
+    }
+    // Witness v0..v16: OP_n, push of 2..40 bytes.
+    if (p.hrp && length >= 4 && length <= 42 && (script[0] == 0 || (script[0] >= 0x51 && script[0] <= 0x60)) &&
+        script[1] == length - 2) {
+        unsigned version = script[0] ? script[0] - 0x50 : 0;
+        if (version == 0 && length != 22 && length != 34) return std::string();
+        return bech32(p.hrp, version, script + 2, length - 2);
+    }
+    return std::string();
+}
+
+bool scriptPubKey(const std::string &user, unsigned selectedCoin, std::vector<uint8_t> &out) {
+    const Info info = parse(user, selectedCoin);
+    if (!info.valid()) return false;
+    const std::string addr = user.substr(0, user.find('.'));
+    out.clear();
+    uint8_t payload[21];
+    if ((info.type == Type::P2PKH || info.type == Type::P2SH) && base58Payload(addr, payload)) {
+        if (info.type == Type::P2PKH) out = {0x76, 0xa9, 20};
+        else out = {0xa9, 20};
+        out.insert(out.end(), payload + 1, payload + 21);
+        if (info.type == Type::P2PKH) { out.push_back(0x88); out.push_back(0xac); }
+        else out.push_back(0x87);
+        return true;
+    }
+    unsigned version;
+    std::vector<uint8_t> program;
+    if (info.type != Type::P2PKH && info.type != Type::P2SH && segwitProgram(addr, version, program)) {
+        out.push_back(version ? uint8_t(0x50 + version) : 0);
+        out.push_back(uint8_t(program.size()));
+        out.insert(out.end(), program.begin(), program.end());
+        return true;
+    }
+    return false;  // CashAddr: not compared
+}
+
 Info parse(const std::string &user, unsigned selectedCoin) {
     std::string addr = user.substr(0, user.find('.'));
     Info info;

@@ -95,6 +95,11 @@ async function fixture(options={}){
       res.writeHead(200,{'Content-Type':name.endsWith('.css')?'text/css':'text/javascript','Content-Encoding':'gzip'});
       return res.end(zlib.gzipSync(read(name)));
     }
+    if(req.url.startsWith('/api/job')){
+      state.jobCalls=(state.jobCalls||0)+1;
+      if(!state.job){res.writeHead(404);return res.end('No job')}
+      return json(res,state.job);
+    }
     if(req.url==='/api/settings'&&req.method==='GET'){
       state.settingsCalls++;
       if(options.settingsDelay)await new Promise(r=>setTimeout(r,options.settingsDelay));
@@ -305,6 +310,29 @@ check('dashboard shows the extranonce in Pool & wallet',()=>run({stats:{extranon
 check('dashboard hides the extranonce tile without a job',()=>run({},async f=>{
   await f.page.goto(f.url);await f.page.waitForSelector('#pool-grid .t');
   assert.doesNotMatch(await f.page.locator('#pool-grid').innerText(),/Extranonce/);
+}));
+
+const SAMPLE_JOB={height:100000,tag:'/BDL test/',extranonce1:'01020304',extranonce2_size:4,output_count:2,total:312500000,payout:'solo',
+  outputs:[{value:312500000,address:'bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4',kind:'P2WPKH',mine:true},{value:0,address:'',kind:'OP_RETURN',mine:false}]};
+check('current job card decodes the coinbase',()=>run({},async f=>{
+  f.state.job=SAMPLE_JOB;
+  await f.page.goto(f.url);await f.page.waitForSelector('#job-panel:not([hidden]) .job-output');
+  const text=await f.page.locator('#job-panel').innerText();
+  assert.match(text,/100000/);assert.match(text,/\/BDL test\//);
+  assert.match(text,/bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4/);assert.match(text,/3\.12500000/);
+  assert.match(text,/OP_RETURN/);assert.match(text,/Your address is paid directly/);
+}));
+
+check('current job card names a pool payout',()=>run({},async f=>{
+  f.state.job={...SAMPLE_JOB,payout:'pool',outputs:SAMPLE_JOB.outputs.map(o=>({...o,mine:false}))};
+  await f.page.goto(f.url);await f.page.waitForSelector('#job-panel:not([hidden]) .job-output');
+  assert.match(await f.page.locator('#job-panel').innerText(),/The pool collects the rewards/);
+}));
+
+check('current job card stays hidden without a job',()=>run({},async f=>{
+  await f.page.goto(f.url);await f.page.waitForSelector('#m .t');
+  for(let i=0;i<100&&!f.state.jobCalls;i++)await new Promise(r=>setTimeout(r,10));
+  assert.ok(f.state.jobCalls>=1);assert.equal(await f.page.locator('#job-panel').isHidden(),true);
 }));
 
 check('a stalled response body is also covered by the timeout',()=>run({},async f=>{

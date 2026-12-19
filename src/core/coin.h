@@ -25,6 +25,17 @@ inline unsigned fromTicker(const char *value) {
     return Count;
 }
 inline bool bitcoinData(unsigned id) { return id == BTC; }
+// Mainnet output encodings, for showing a coinbase's payees. Cash coins are
+// shown in their legacy Base58 form (same version bytes as Bitcoin).
+struct Params { uint8_t p2pkh, p2sh; const char *hrp; };
+inline Params params(unsigned id) {
+    switch (id) {
+        case DGB: return {30, 63, "dgb"};
+        case PPC: return {55, 117, "pc"};
+        case LCC: return {28, 50, "lcc"};
+        default: return {0, 5, "bc"};
+    }
+}
 inline unsigned halvingInterval(unsigned id) { return valid(id) && id != DGB && id != PPC && id != AUTO && id != LCC ? 210000 : 0; }
 inline const char *cashPrefix(unsigned id, unsigned network = 0) {
     static const char *const bch[] = {"bitcoincash", "bchtest", "bchreg"};

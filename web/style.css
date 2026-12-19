@@ -188,3 +188,4 @@ legend{float:left;width:100%;display:flex;align-items:center;gap:8px;padding:14p
 @media(max-width:380px){.intro-copy h1{font-size:22px}.intro-mark{display:none}.intro-actions .button{padding:8px 11px}.mining-state{font-size:11px}}
 
 input[type=checkbox],input[type=radio]{accent-color:var(--accent)}
+.job-outputs{display:flex;flex-direction:column;gap:6px;margin-top:10px}.job-output{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--raised)}.job-output.mine{border-color:var(--accent)}.job-address{overflow-wrap:anywhere;font-family:ui-monospace,monospace;font-size:.85em}
