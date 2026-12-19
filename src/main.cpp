@@ -98,7 +98,7 @@ void setup() {
     }
 
     minerLoadStats();
-    minerStart(settings.miningCoin);
+    minerStart(settings.miningCoin, settings.miningAlgo);
     notifyStart();
     trialBegin();  // may notify a rollback
     netStart();

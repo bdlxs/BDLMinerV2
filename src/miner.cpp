@@ -17,6 +17,8 @@
 
 #include "core/mining_safety.h"
 #include "core/coin.h"
+#include "core/scrypt.h"
+#include <esp_heap_caps.h>
 #include "hw_sha.h"
 #include "log.h"
 #include "ota.h"
@@ -34,6 +36,7 @@ MinerStats stats;
 
 namespace {
 uint8_t activeMiningCoin = coin::BTC; // fixed before worker tasks start
+bool scryptMode = false;               // likewise: Scrypt proof of work (no ASIC)
 
 // Hashes done between two looks at the job board (and two updates of the
 // hash counter): ~0.1 s of software work, ~67 ms of the original ESP32's
@@ -154,7 +157,8 @@ bool useAsm = false;  // sw_sha256d_prefilter() passed its self-test
 // `ctx` is the MiningWork the nonce belongs to.
 void onCandidate(uint32_t nonce, const uint8_t hash[32], void *ctx) {
     const MiningWork &w = *(const MiningWork *)ctx;
-    double d = work::hashDifficulty(hash);
+    // Scrypt pools count difficulty 65536 times easier (scrypt::difficulty).
+    double d = scryptMode ? scrypt::difficulty(hash) : work::hashDifficulty(hash);
     uint32_t when = 0;
     portENTER_CRITICAL(&statsMux);
     bool topCandidate = d > top[TOP_SHARES - 1].difficulty;
@@ -232,8 +236,15 @@ void onCandidate(uint32_t nonce, const uint8_t hash[32], void *ctx) {
             portEXIT_CRITICAL(&statsMux);
             xSemaphoreGive(jobMutex);
             if (!duplicate) {
-                uint8_t id[32];
-                for (unsigned i = 0; i < 32; ++i) id[i] = hash[31 - i];
+                uint8_t id[32], pow[32];
+                memcpy(pow, hash, 32);
+                if (scryptMode) {  // the block id stays SHA-256d of the header
+                    uint8_t header[80];
+                    memcpy(header, w.header, 80);
+                    memcpy(header + 76, &nonce, 4);
+                    sha::sha256d(header, 80, pow);
+                }
+                for (unsigned i = 0; i < 32; ++i) id[i] = pow[31 - i];
                 logf("[miner] BLOCK CANDIDATE height=%u hash=%s job=%s %s; chain confirmation unknown\n",
                      (unsigned)w.height, work::toHex(id, 32).c_str(), w.jobId.c_str(),
                      enqueued ? "queued with priority" : "NOT QUEUED: candidate queue full");
@@ -423,6 +434,79 @@ void minerTask(void *arg) {
     }
 }
 
+#ifndef BOARD_ASIC
+// Scrypt: one software task. Each hash fills 128 KiB of scratch memory, so the
+// batch is small and every candidate goes to onCandidate (best difficulty).
+constexpr uint32_t kBatchScrypt = 64;
+scrypt::Engine scryptEngine;
+
+void *scryptAlloc(size_t bytes) {
+    void *p = heap_caps_malloc(bytes, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+    return p ? p : heap_caps_malloc(bytes, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+}
+
+void scryptTask(void *arg) {
+    Miner &m = *(Miner *)arg;
+    uint32_t seq = 0, nonce = 0;
+    bool haveWork = false;
+    uint8_t header[80], hash[32];
+    for (;;) {
+        if (!boardValid) {
+            haveWork = false;
+            uint32_t started = millis();
+            vTaskDelay(pdMS_TO_TICKS(100));
+            portENTER_CRITICAL(&statsMux);
+            profiles[m.index].waitingMs += uint32_t(millis() - started);
+            portEXIT_CRITICAL(&statsMux);
+            continue;
+        }
+        uint8_t power = minerPowerPercent();
+        if (!power) {
+            uint32_t started = millis();
+            vTaskDelay(pdMS_TO_TICKS(200));
+            portENTER_CRITICAL(&statsMux);
+            profiles[m.index].pausedMs += uint32_t(millis() - started);
+            portEXIT_CRITICAL(&statsMux);
+            continue;
+        }
+        uint32_t batchStart = millis(), batchStartUs = micros();
+        if (!haveWork || seq != boardSeq) {
+            haveWork = fetchWork(m, seq);
+            nonce = 0;
+            if (!haveWork) continue;
+            memcpy(header, m.work.header, 80);
+        }
+        uint32_t done = 0;
+        for (; done < kBatchScrypt; ++done, ++nonce) {
+            memcpy(header + 76, &nonce, 4);  // little-endian, as in the header
+            scrypt::hash(header, hash, scryptEngine.low, scryptEngine.high);
+            onCandidate(nonce, hash, &m.work);
+            if (seq != boardSeq) { ++done; ++nonce; break; }
+        }
+        portENTER_CRITICAL(&statsMux);
+        stats.hashes[m.index] += done;
+        profiles[m.index].hashingUs += uint32_t(micros() - batchStartUs);
+        portEXIT_CRITICAL(&statsMux);
+        if (nonce < done) haveWork = false;  // wrapped: 2^32 nonces exhausted
+        uint32_t restStarted = millis();
+        if (power < 100) {
+            uint32_t rest = mining::restMs(millis() - batchStart, power);
+            while (rest) {
+                uint32_t part = min<uint32_t>(rest, 100);
+                vTaskDelay(max<TickType_t>(1, pdMS_TO_TICKS(part)));
+                rest -= part;
+                if (minerPowerPercent() != power || seq != boardSeq || !boardValid) break;
+            }
+        } else {
+            vTaskDelay(1);
+        }
+        portENTER_CRITICAL(&statsMux);
+        profiles[m.index].restMs += uint32_t(millis() - restStarted);
+        portEXIT_CRITICAL(&statsMux);
+    }
+}
+#endif
+
 }  // namespace
 
 // Called with jobMutex held, taking locks in the same order as onCandidate.
@@ -532,7 +616,7 @@ bool minerNextShare(stratum::Share &share, uint32_t waitMs) {
     }
 }
 
-void minerStart(unsigned selectedCoin) {
+void minerStart(unsigned selectedCoin, uint8_t algo) {
     activeMiningCoin = coin::valid(selectedCoin) ? selectedCoin : coin::BTC;
     jobMutex = xSemaphoreCreateMutex();
     shareQueue = xQueueCreate(16, sizeof(QueuedShare));
@@ -549,6 +633,31 @@ void minerStart(unsigned selectedCoin) {
     stats.engine[0] = "BM1397";
     stats.minerCount = nerdnos::start() ? 1 : 0;
     return;
+#endif
+#ifndef BOARD_ASIC
+    if (algo == coin::SCRYPT) {
+        scryptMode = true;
+        stats.minerCount = 0;
+        if (!scryptEngine.begin(scryptAlloc)) {
+            logf("[miner] Scrypt: not enough memory for 2 x %u bytes of scratch\n", unsigned(scrypt::kScratchBytes / 2));
+            return;
+        }
+        Miner &m = miners[0];
+        m.index = 0;
+        m.hardware = m.useFill = m.ownsCore = false;
+        stats.engine[0] = "scrypt";
+        const int core = portNUM_PROCESSORS - 1;
+        if (!runtime::started(xTaskCreatePinnedToCore(scryptTask, "scrypt", 6144, &m, 1, nullptr, core) == pdPASS,
+                              runtime::Miner, "scrypt")) {
+            scryptEngine.end();
+            return;
+        }
+        logf("[miner] scrypt engine core=%d (software, N=1024)\n", core);
+        stats.minerCount = 1;
+        return;
+    }
+#else
+    (void)algo;
 #endif
     bool hw = hwsha::selfTest();
     // The classic ESP32 self-test can leave the engines reserved between

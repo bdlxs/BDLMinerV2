@@ -16,6 +16,7 @@ fi
 g++ -std=c++17 -O2 -Wall -Isrc -I"$JSON" test/host/test_core.cpp src/core/bm1397.cpp src/core/bm1370.cpp $CORE -o .pio/host/test_core
 .pio/host/test_core
 python3 test/host/test_sha256_oracle.py
+python3 test/host/test_scrypt_oracle.py
 g++ -std=c++17 -O1 -g -Wall -fsanitize=address,undefined -fno-sanitize-recover=undefined -Isrc -I"$JSON" test/host/test_coinbase.cpp $CORE -o .pio/host/test_coinbase
 .pio/host/test_coinbase
 g++ -std=c++17 -O1 -g -Wall -fsanitize=address,undefined -fno-sanitize-recover=undefined -Isrc -I"$JSON" test/host/test_coin_detect.cpp $CORE -o .pio/host/test_coin_detect

@@ -166,6 +166,8 @@ void settingsSanitize(Settings &settings) {
     settingsNormalizeAgent(settings);
     if (settings.poolProtocol > 1) settings.poolProtocol = 0;
     if (settings.backupProtocol > 1) settings.backupProtocol = 0;
+    // After poolURL(): a pasted stratum2+tcp:// URL cannot turn Scrypt to Stratum V2.
+    if (settings.miningAlgo == coin::SCRYPT) settings.poolProtocol = settings.backupProtocol = 0;  // Stratum V1 only
     if (settings.timezone.isEmpty()) settings.timezone = DEFAULT_TIMEZONE;
     if (settings.ntfyServer.isEmpty()) settings.ntfyServer = DEFAULT_NTFY_SERVER;
     // The coin follows the address and pool once they are normalized.

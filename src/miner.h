@@ -95,7 +95,7 @@ void minerInvalidate();
 bool minerNextShare(stratum::Share &share, uint32_t waitMs);
 
 // Starts one mining task per available engine/core.
-void minerStart(unsigned selectedCoin = 0);
+void minerStart(unsigned selectedCoin = 0, uint8_t algo = 0);  // algo: coin::Algo
 
 // Total hashes since boot and the hash rate in H/s (average of the last
 // minute), updated by minerTick() once per second.
