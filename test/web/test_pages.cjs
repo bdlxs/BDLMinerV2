@@ -87,7 +87,7 @@ async function fixture(options={}){
     }
     if(req.url.startsWith('/assets/')){
       const name=req.url.slice('/assets/'.length).split('?')[0];
-      if(['site.css','discovery.css','pulse-theme.css'].includes(name)||['wasm/boot.js','wasm/bdlminer_browser.js','wasm/bdlminer_browser_bg.wasm'].includes(name)){
+      if(['site.css','discovery.css','pulse-theme.css','workspace.css'].includes(name)||['wasm/boot.js','wasm/bdlminer_browser.js','wasm/bdlminer_browser_bg.wasm'].includes(name)){
         res.writeHead(200,{'Content-Type':name.endsWith('.wasm')?'application/wasm':name.endsWith('.css')?'text/css':'text/javascript'});
         return res.end(fs.readFileSync(path.join(__dirname,'../../installer/assets',name)));
       }

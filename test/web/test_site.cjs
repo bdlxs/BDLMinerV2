@@ -26,7 +26,7 @@ async function main(){
   await page.addInitScript(()=>{window.WebSocket=class{constructor(){this.readyState=1;setTimeout(()=>this.onopen?.(),0)}send(){}close(){}}});
   await page.goto(url);await page.locator('[data-t="ctaInstall"]').waitFor();
   const siteFont=await page.evaluate(()=>getComputedStyle(document.body).fontFamily);
-  assert.match(siteFont,/DM Sans.*system-ui/);
+  assert.match(siteFont,/^"?Inter"?,/);
   assert.equal(await page.locator('[data-t="ctaInstall"]').textContent(),'Install');
   assert.equal(await page.locator('#board-comparison,#demo-frame,#faq-search,#support').count(),0,'home must contain only home content');
   assert.equal(await page.locator('main h1').count(),1);
@@ -56,8 +56,10 @@ async function main(){
    assert.ok(await page.locator('#nav-support').evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight-10));
    await page.keyboard.press('Escape');await page.keyboard.press('Escape');
   }
+  // The sidebar scrolls on short screens: the last Explore link stays reachable.
   await page.setViewportSize({width:1440,height:320});await page.locator('#nav-more summary').click();
-  assert.ok(await page.locator('.site-more-menu').evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight-10));
+  await page.locator('.ws-more-menu a').last().scrollIntoViewIfNeeded();
+  assert.ok(await page.locator('.ws-more-menu a').last().evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight-10));
   await page.keyboard.press('Escape');await page.setViewportSize(originalViewport);await page.goto(url);
   await page.locator('#site-links a[href="boards.html"]').click();await page.waitForURL(url+'/boards.html');
   await page.waitForSelector('.board-card');

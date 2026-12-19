@@ -1,8 +1,7 @@
-/* "My miners" (remote.html): a workspace with a sidebar, two surfaces and a table.
-   Square corners, Inter, #0A0B0D / #111216 panels; a light variant follows the
-   site theme. Everything is scoped to the remote page. */
-@font-face{font-family:"Inter";src:url(fonts/inter-var.woff2) format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
-body[data-page="remote"]{--rm-bg:#0a0b0d;--rm-card:#111216;--rm-line:#292b30;--rm-text:#fafafa;--rm-muted:#a5adbc;--rm-soft:#bcc6d4;--rm-blue:#3386ff;--rm-hover:#74acff;--rm-primary:#0052ff;--rm-primary-hover:#1949d4;--rm-chart:#2c80ff;--rm-green:#00e78c;--rm-bad:#ff6b6b;--rm-control:#26292f;--rm-active:#25282e;--rm-tip:#292c33;--rm-side:210px;
+/* "My miners" (remote.html): two surfaces and a table inside the site workspace
+   (sidebar, Inter and palette: workspace.css). Square corners, #0A0B0D / #111216
+   panels; a light variant follows the site theme. Scoped to the remote page. */
+body[data-page="remote"]{--rm-bg:#0a0b0d;--rm-card:#111216;--rm-line:#292b30;--rm-text:#fafafa;--rm-muted:#a5adbc;--rm-soft:#bcc6d4;--rm-blue:#3386ff;--rm-hover:#74acff;--rm-primary:#0052ff;--rm-primary-hover:#1949d4;--rm-chart:#2c80ff;--rm-green:#00e78c;--rm-bad:#ff6b6b;--rm-control:#26292f;--rm-active:#25282e;--rm-tip:#292c33;
  margin:0;background:var(--rm-bg);color:var(--rm-text);font:16px/1.35 "Inter",Arial,sans-serif;letter-spacing:-.4px}
 :root[data-theme="light"] body[data-page="remote"]{--rm-bg:#f3f4f6;--rm-card:#ffffff;--rm-line:#dcdfe5;--rm-text:#111318;--rm-muted:#5b6473;--rm-soft:#4a5260;--rm-blue:#0047e0;--rm-hover:#0036b0;--rm-primary:#0052ff;--rm-primary-hover:#0041cc;--rm-chart:#1f6fff;--rm-green:#00804f;--rm-bad:#c62828;--rm-control:#e6e8ec;--rm-active:#e3e9f6;--rm-tip:#ffffff}
 body[data-page="remote"] [hidden]{display:none!important}
@@ -16,33 +15,8 @@ body[data-page="remote"] button{background:none;border:0;padding:0;margin:0}
 body[data-page="remote"] button:disabled{cursor:not-allowed;opacity:.5}
 body[data-page="remote"] .skip{border-radius:0}
 
-/* Sidebar: the shared site navigation (same routes, language and theme controls). */
-body[data-page="remote"] #site-shell>nav.rm-side{position:fixed;inset:0 auto 0 0;z-index:30;display:flex;flex-direction:column;width:var(--rm-side);height:100vh;margin:0;padding:0 10px 16px;background:var(--rm-bg);border:0;border-right:1px solid var(--rm-line);backdrop-filter:none;box-shadow:none;transform:none!important;opacity:1!important;pointer-events:auto!important;overflow-y:auto;overscroll-behavior:contain}
-body[data-page="remote"] .rm-side svg{width:23px;height:23px;flex:none}
-body[data-page="remote"] .rm-brand{display:flex;align-items:center;gap:11px;height:76px;flex:none;margin-bottom:12px;padding-left:16px;font-size:23px;font-weight:730;letter-spacing:-.6px;color:var(--rm-text);text-decoration:none;white-space:nowrap}
-body[data-page="remote"] .rm-brand svg{width:34px;height:34px}body[data-page="remote"] .rm-brand b{font-weight:730;font-size:17px;color:#f7931a}
-body[data-page="remote"] #menu{display:none;align-items:center;justify-content:center;width:34px;height:68px;min-height:0;padding:0;background:none;border:0;border-radius:0;color:var(--rm-text)}
-body[data-page="remote"] #menu svg{width:22px;height:22px}
-body[data-page="remote"] #menu .menu-close,body[data-page="remote"] #menu[aria-expanded="true"] .menu-open{display:none}body[data-page="remote"] #menu[aria-expanded="true"] .menu-close{display:inline}
-body[data-page="remote"] .rm-links{display:flex;flex-direction:column;flex:1;min-height:0}
-body[data-page="remote"] .rm-links>a,body[data-page="remote"] .rm-more>summary,body[data-page="remote"] #rm-logout{display:flex;align-items:center;gap:24px;height:46px;margin-bottom:6px;padding:0 20px;color:var(--rm-text);text-decoration:none;white-space:nowrap}
-body[data-page="remote"] .rm-links>a[aria-current="page"]{color:var(--rm-blue);font-weight:650;background:var(--rm-active)}
-body[data-page="remote"] .rm-more>summary{list-style:none}body[data-page="remote"] .rm-more>summary::-webkit-details-marker{display:none}
-body[data-page="remote"] .rm-more>summary::after{content:"";width:7px;height:7px;margin-left:auto;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg) translateY(-3px);opacity:.7}
-body[data-page="remote"] .rm-more[open]>summary::after{transform:rotate(-135deg) translate(-2px,-1px)}
-body[data-page="remote"] .rm-more-menu{display:flex;flex-direction:column;margin:-2px 0 8px 47px;border-left:1px solid var(--rm-line)}
-body[data-page="remote"] .rm-more-menu a{padding:7px 14px;color:var(--rm-muted);font-size:15px;text-decoration:none}
-body[data-page="remote"] .rm-side-foot{margin-top:auto;padding-top:12px}
-body[data-page="remote"] .rm-side-prefs{display:flex;gap:8px;align-items:center;padding:0 10px 10px}
-body[data-page="remote"] #lang,body[data-page="remote"] #theme{height:36px;min-height:0;border:1px solid var(--rm-line);border-radius:0;background:var(--rm-card);color:var(--rm-text);font-size:14px;font-weight:600}
-body[data-page="remote"] #lang{flex:1;padding:0 12px}
-body[data-page="remote"] #theme{display:grid;place-items:center;width:36px;padding:0;margin:0}
-body[data-page="remote"] #theme svg{width:17px;height:17px}
-body[data-page="remote"] #rm-logout{width:100%;gap:15px;margin:0;color:var(--rm-muted)}
 
 /* Page frame */
-body[data-page="remote"] #main{margin-left:var(--rm-side);min-height:100vh}
-body[data-page="remote"] #site-shell>footer{margin:0 0 0 var(--rm-side)}
 body[data-page="remote"] .page-content>section.remote{padding:0;border:0}
 body[data-page="remote"] .remote{color:var(--rm-text)}
 body[data-page="remote"] .remote :is(h1,h2,p){margin:0}
@@ -166,22 +140,12 @@ body[data-page="remote"] .rm-manage{margin-top:18px}
 body[data-page="remote"] .rm-foot{display:flex;flex-wrap:wrap;gap:6px 24px;padding:32px 26px;color:var(--rm-muted);font-size:13px}
 body[data-page="remote"] .rm-foot a{color:var(--rm-muted);text-decoration:underline;text-underline-offset:3px}
 
-@media (min-width:1051px){body[data-page="remote"] #site-links{display:flex!important}}
 @media (max-width:1350px){
- body[data-page="remote"]{--rm-side:180px}
- body[data-page="remote"] .rm-links>a,body[data-page="remote"] .rm-more>summary,body[data-page="remote"] #rm-logout{gap:12px;padding:0 10px}
- body[data-page="remote"] .rm-brand{padding-left:4px;font-size:21px}body[data-page="remote"] .rm-more-menu{margin-left:35px}
  body[data-page="remote"] .rm-summary{padding-inline:17px}body[data-page="remote"] .rm-item,body[data-page="remote"] .rm-item b{font-size:16px}
  body[data-page="remote"] .rm-tabs{gap:4px}body[data-page="remote"] .rm-tabs button{font-size:16px}body[data-page="remote"] .rm-search input{width:150px}
  body[data-page="remote"] .rm-scroll :is(td,th):nth-child(5){padding-right:3%}body[data-page="remote"] .rm-scroll table{font-size:14px}
 }
 @media (max-width:1050px){
- body[data-page="remote"] #site-shell>nav.rm-side{position:absolute;inset:0 auto auto 0;width:auto;height:auto;padding:0 0 0 10px;border:0;background:none;overflow:visible}
- body[data-page="remote"] .rm-brand{display:none}
- body[data-page="remote"] #menu{display:inline-flex}
- body[data-page="remote"] #site-links{display:none;position:fixed;top:68px;bottom:0;left:0;width:min(280px,86vw);padding:10px 10px 16px;background:var(--rm-bg);border-right:1px solid var(--rm-line);border-top:1px solid var(--rm-line);overflow-y:auto}
- body[data-page="remote"] #site-links.open{display:flex}
- body[data-page="remote"] #main,body[data-page="remote"] #site-shell>footer{margin-left:0}
  body[data-page="remote"] .rm-top{padding-left:44px}
  body[data-page="remote"] .rm-grid{grid-template-columns:minmax(0,1.55fr) minmax(0,1fr)}
  body[data-page="remote"] .rm-bar{height:auto;flex-wrap:wrap;padding:6px 12px;gap:6px}
