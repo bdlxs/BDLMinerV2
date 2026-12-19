@@ -62,7 +62,13 @@ fn render(page: &Page) -> io::Result<String> {
             ("page_key", html::escape(page.key)),
             (
                 "navigation",
-                include_str!("../templates/navigation.html").into(),
+                // My miners is a workspace: its sidebar carries the same routes and controls.
+                if page.remote {
+                    include_str!("../templates/remote-navigation.html")
+                } else {
+                    include_str!("../templates/navigation.html")
+                }
+                .into(),
             ),
             ("content", page.body.into()),
             ("footer", include_str!("../templates/footer.html").into()),

@@ -135,7 +135,7 @@ button, input, select, textarea { font-family: var(--font); }
 :root[data-theme=light] .hero-visual .node-panel, :root[data-theme=light] .hero-mini { background: var(--panel); border-color: var(--border); }
 .node-panel, .activity-panel, .endpoint-panel, .setup-form, .metric, .miner-search, .miners-table-wrap,
 .api-base, .card, .tile, .route-panel, .route-aside, .board-card, .release-card, .gallery-card, .gallery-invite,
-.support-panel, .remote-panel, .remote .miner, .public-performance, .pulse-history-card {
+.support-panel, .public-performance, .pulse-history-card {
   background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: none;
   backdrop-filter: none; -webkit-backdrop-filter: none;
 }
@@ -220,15 +220,10 @@ table.market td, .miners-table td { color: var(--text); }
 .endpoint-field + .endpoint-field, .endpoint-copy-url { border-color: var(--border); }
 .endpoint-field code { color: var(--fg); }
 .miner-search { padding: 26px; }
-.miner-search-row input, .setup-form input, .market-search input, .faq-search input, .remote input[type="text"], .remote select { color: var(--text); background: var(--panel-alt); border: 1px solid var(--border-strong); border-radius: var(--radius); }
-.miner-search-row input:focus, .setup-form input:focus, .remote input[type="text"]:focus { border-color: var(--accent); }
-.miner-search-row input::placeholder, .setup-form input::placeholder, .remote input::placeholder { color: var(--label); opacity: .8; }
-.remote button.remote-primary { color: var(--on-accent); background: var(--primary); border-radius: var(--radius); }
-.remote button, .remote input, .remote select { border-radius: var(--radius); }
-.remote .metrics { border-color: var(--border); }
-.remote .metric::before { display: none; }
-.remote .metric { min-height: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; backdrop-filter: none; }
-.public-performance, .remote-performance { border-radius: var(--radius-lg); }
+.miner-search-row input, .setup-form input, .market-search input, .faq-search input { color: var(--text); background: var(--panel-alt); border: 1px solid var(--border-strong); border-radius: var(--radius); }
+.miner-search-row input:focus, .setup-form input:focus { border-color: var(--accent); }
+.miner-search-row input::placeholder, .setup-form input::placeholder { color: var(--label); opacity: .8; }
+.public-performance { border-radius: var(--radius-lg); }
 .faq-intro { margin-bottom: 30px; }
 .faq-list { border: 0; }
 .faq-list details { padding: 0 20px; margin-bottom: 10px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--panel); }
