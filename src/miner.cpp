@@ -77,7 +77,8 @@ portMUX_TYPE statsMux = portMUX_INITIALIZER_UNLOCKED;
 QueuedShare blockQueue[2];
 unsigned blockQueueCount = 0;
 struct CandidateRecord {
-    BlockCandidate info;
+    BlockCandidate info;  // info.hash: the block id (SHA-256d of the header), shown and saved
+    uint8_t proof[32];    // the submitted proof-of-work hash (Scrypt in Scrypt mode), matched on ACK
     uint32_t submissionId;
 };
 CandidateRecord candidates[4];
@@ -213,6 +214,15 @@ void onCandidate(uint32_t nonce, const uint8_t hash[32], void *ctx) {
             // Serialize the rare block path with clean jobs/disconnects. A
             // batch finishing on obsolete work must not announce a new block.
             if (!jobMutex || !shareQueue) return;
+            // A block is named by SHA-256d of its header, whatever the proof of work.
+            uint8_t blockId[32];
+            memcpy(blockId, hash, 32);
+            if (scryptMode) {
+                uint8_t header[80];
+                memcpy(header, w.header, 80);
+                memcpy(header + 76, &nonce, 4);  // little-endian, as in the header
+                sha::sha256d(header, 80, blockId);
+            }
             xSemaphoreTake(jobMutex, portMAX_DELAY);
             if (!boardValid || w.generation != workGeneration) {
                 xSemaphoreGive(jobMutex);
@@ -221,7 +231,7 @@ void onCandidate(uint32_t nonce, const uint8_t hash[32], void *ctx) {
             bool duplicate = false, enqueued = false;
             portENTER_CRITICAL(&statsMux);
             for (unsigned i = 0; i < candidateCount; ++i)
-                if (!memcmp(candidates[i].info.hash, hash, 32)) duplicate = true;
+                if (!memcmp(candidates[i].proof, hash, 32)) duplicate = true;
             if (!duplicate) {
                 enqueued = blockQueueCount < 2;
                 if (enqueued) blockQueue[blockQueueCount++] = queued;
@@ -231,7 +241,8 @@ void onCandidate(uint32_t nonce, const uint8_t hash[32], void *ctx) {
                 record.info.number = stats.blocksFound;
                 record.info.height = w.height;
                 record.info.coin = activeMiningCoin;
-                memcpy(record.info.hash, hash, 32);
+                memcpy(record.info.hash, blockId, 32);
+                memcpy(record.proof, hash, 32);
                 record.info.state = enqueued ? BlockQueued : BlockQueueFull;
                 ++candidateRevision;
                 candidateHead = (candidateHead + 1) % 4;
@@ -242,15 +253,8 @@ void onCandidate(uint32_t nonce, const uint8_t hash[32], void *ctx) {
             portEXIT_CRITICAL(&statsMux);
             xSemaphoreGive(jobMutex);
             if (!duplicate) {
-                uint8_t id[32], pow[32];
-                memcpy(pow, hash, 32);
-                if (scryptMode) {  // the block id stays SHA-256d of the header
-                    uint8_t header[80];
-                    memcpy(header, w.header, 80);
-                    memcpy(header + 76, &nonce, 4);
-                    sha::sha256d(header, 80, pow);
-                }
-                for (unsigned i = 0; i < 32; ++i) id[i] = pow[31 - i];
+                uint8_t id[32];
+                for (unsigned i = 0; i < 32; ++i) id[i] = blockId[31 - i];
                 logf("[miner] BLOCK CANDIDATE height=%u hash=%s job=%s %s; chain confirmation unknown\n",
                      (unsigned)w.height, work::toHex(id, 32).c_str(), w.jobId.c_str(),
                      enqueued ? "queued with priority" : "NOT QUEUED: candidate queue full");
@@ -730,7 +734,7 @@ void minerShareSent(double difficulty, bool backup, uint32_t submissionId, const
     if (shareLogCount < kShareLog) shareLogCount++;
     if (hash) for (unsigned i = 0; i < candidateCount; ++i) {
         CandidateRecord &record = candidates[i];
-        if (record.info.state == BlockQueued && !memcmp(record.info.hash, hash, 32)) {
+        if (record.info.state == BlockQueued && !memcmp(record.proof, hash, 32)) {
             record.submissionId = submissionId;
             record.info.state = BlockSubmitted;
             ++candidateRevision;

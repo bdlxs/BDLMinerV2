@@ -3,6 +3,7 @@
 #define CONFIG_IDF_TARGET_ESP32 1
 #include "../../src/miner.cpp"
 #include <cassert>
+#include <vector>
 void logf(const char *, ...) {}
 extern "C" bool sw_sha256d_prefilter(const uint32_t *, const uint8_t *, const uint32_t *) { return false; }
 namespace hwsha {
@@ -143,6 +144,39 @@ int main() {
     minerPublishJob(job,true);assert(fetchWork(miner,seq));
     assert(miner.work.height==899272 && stats.blockHeight==899272);
     delete shareQueue;
+    {
+        // Scrypt: the proof of work is the Scrypt hash, but the block is still
+        // named by SHA-256d of its header; the pool ACK matches the Scrypt hash.
+        stratum::Share drained;
+        minerPublishJob(job, true);
+        while (minerNextShare(drained, 0)) {}
+        assert(fetchWork(miner, seq)); w = miner.work;
+        assert(work::targetFromBits(0x207fffff, w.networkTarget));
+        std::vector<uint8_t> scratch(scrypt::kScratchBytes);
+        uint8_t pow[32]; uint32_t nonce = 0;
+        for (;; ++nonce) {
+            for (int i = 0; i < 4; ++i) w.header[76 + i] = nonce >> (8 * i);
+            scrypt::hash(w.header, pow, scratch.data());
+            if (work::meetsTarget(pow, w.networkTarget)) break;
+        }
+        uint8_t blockId[32]; sha::sha256d(w.header, 80, blockId);
+        assert(memcmp(blockId, pow, 32));
+        scryptMode = true;
+        uint32_t before = stats.blocksFound;
+        onCandidate(nonce, pow, &w);
+        BlockCandidate found{};
+        assert(stats.blocksFound == before + 1 && minerLastBlockCandidate(found));
+        assert(!memcmp(found.hash, blockId, 32));  // shown and saved as the block id
+        stratum::Share scryptShare;
+        assert(minerNextShare(scryptShare, 0) && !memcmp(scryptShare.hash, pow, 32));
+        minerPoolConnected(true);
+        minerShareSent(scryptShare.difficulty, false, 900, scryptShare.hash);
+        assert(minerLastBlockCandidate(found) && found.state == BlockSubmitted);
+        onCandidate(nonce, pow, &w);  // the same proof is not a second block
+        assert(stats.blocksFound == before + 1);
+        scryptMode = false;
+        puts("Scrypt block candidate: SHA-256d block id, ACK matched by the Scrypt proof, no duplicate passed");
+    }
     puts("Candidate persistence: compatible stats layout, alternating CRC slots, failure/retry, reboot state, no replay and corrupt-slot fallback passed");
     puts("Block candidates: genesis proof/hash, full share queue, priority, deduplication, original height, immediate snapshot, delayed ACK/rejection, disconnect/ID reuse, stale work and explicit overflow passed");
 }
