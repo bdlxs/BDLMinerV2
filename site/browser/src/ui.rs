@@ -194,6 +194,21 @@ pub fn init() {
         update_theme();
         dispatch("bdl-theme-change");
     });
+    // Wide screens: the sidebar can be reduced to its icons; the choice is kept.
+    sidebar(read_storage("sidebar").as_deref() == Some("collapsed"));
+    click("ws-collapse", || {
+        let collapsed = !document()
+            .document_element()
+            .map(|r| r.has_attribute("data-sidebar"))
+            .unwrap_or(false);
+        sidebar(collapsed);
+        store("sidebar", if collapsed { "collapsed" } else { "expanded" });
+        remove_attr("nav-more", "open");
+        // Canvases (statistics, My miners) redraw at the new width.
+        if let Ok(event) = web_sys::Event::new("resize") {
+            let _ = window().dispatch_event(&event);
+        }
+    });
     click("menu", || {
         let open = get("site-links")
             .map(|e| !e.class_list().contains("open"))
@@ -283,6 +298,20 @@ fn menu(open: bool) {
         remove_attr("nav-more", "open");
     }
 }
+fn sidebar(collapsed: bool) {
+    if let Some(root) = document().document_element() {
+        let _ = if collapsed {
+            root.set_attribute("data-sidebar", "collapsed")
+        } else {
+            root.remove_attribute("data-sidebar")
+        };
+    }
+    attr(
+        "ws-collapse",
+        "aria-pressed",
+        if collapsed { "true" } else { "false" },
+    );
+}
 fn update_theme() {
     let dark = document()
         .document_element()
@@ -291,7 +320,7 @@ fn update_theme() {
         == Some("dark");
     attr("theme", "aria-pressed", if dark { "true" } else { "false" });
     if let Some(meta) = query("meta[name=theme-color]") {
-        let _ = meta.set_attribute("content", if dark { "#0b0d12" } else { "#f6f7f8" });
+        let _ = meta.set_attribute("content", if dark { "#0a0b0d" } else { "#f3f4f6" });
     }
 }
 fn show_screen() {
