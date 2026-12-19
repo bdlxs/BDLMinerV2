@@ -34,6 +34,7 @@ struct String : std::string {
 struct {
     double suggestedDifficulty = 0.001;
     bool userAgentAuto = true;
+    bool extranonceSubscribe = false;
     String userAgent = DEFAULT_USER_AGENT, poolHost = "main.pool", backupHost = "backup.pool";
     String btcAddress = "address.worker", poolPassword = "x";
     uint16_t backupPort = 3333;
