@@ -204,8 +204,9 @@ Event Protocol::handleLine(const char *line) {
             uint32_t mask;
             if (!configureRequested_ || !versionMask_ || !parseHex32(params[0], mask) ||
                 (mask & ~bm1370::kVersionMask)) return invalid("invalid version rolling mask");
-            versionMask_ = mask;
-            if (hasJob_) { job_.versionMask = mask; job_.clean = true; return Event::NewJob; }
+            // Like the configured mask: the coin's protected bits are never rolled.
+            versionMask_ = mask & coin::versionMaskForCoin(miningCoin_);
+            if (hasJob_) { job_.versionMask = versionMask_; job_.clean = true; return Event::NewJob; }
             return Event::None;
         }
         if (!strcmp(method, "mining.set_difficulty")) {
@@ -266,7 +267,9 @@ Event Protocol::handleLine(const char *line) {
         if (!configureRequested_) return Event::None;
         uint32_t mask = 0;
         bool rolling = ok && result["version-rolling"].is<bool>() && result["version-rolling"].as<bool>();
-        if (rolling && (!parseHex32(result["version-rolling.mask"], mask) || (mask & ~coin::versionMaskForCoin(miningCoin_))))
+        // The pool may grant every requested BIP320 bit (1fffe000), including
+        // those this coin must keep (LCC POW_TYPE): accept, then drop them.
+        if (rolling && (!parseHex32(result["version-rolling.mask"], mask) || (mask & ~bm1370::kVersionMask)))
             return invalid("invalid configured version mask");
         versionMask_ = rolling ? (mask & coin::versionMaskForCoin(miningCoin_)) : 0;
         if (hasJob_) { job_.versionMask = versionMask_; job_.clean = true; return Event::NewJob; }

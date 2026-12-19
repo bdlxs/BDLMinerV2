@@ -144,5 +144,19 @@ int main() {
     assert(proto.handleLine(R"({"id":4,"result":{"version-rolling":true,"version-rolling.mask":"ffffffff"}})")==stratum::Event::Error);
     proto.reset();
     assert(proto.handleLine(R"({"method":"mining.set_version_mask","params":["1fffe000"]})")==stratum::Event::Error);
+    // Litecoin Cash / AUTO: a pool granting the standard BIP320 mask is valid;
+    // the coin's protected bits (LCC POW_TYPE 16-23) are simply never rolled.
+    for (uint8_t coinId : {uint8_t(coin::LCC), uint8_t(coin::AUTO)}) {
+        const uint32_t allowed = coin::versionMaskForCoin(coinId);
+        proto.reset();proto.setMiningCoin(coinId);proto.configureVersionRolling();
+        assert(proto.handleLine(R"({"id":4,"result":{"version-rolling":true,"version-rolling.mask":"1fffe000"},"error":null})")!=stratum::Event::Error);
+        share.versionMask=allowed;share.version=0x20002000;
+        assert(!deserializeJson(json,proto.submit(share))&&json["params"].size()==6);
+        assert(proto.handleLine(R"({"method":"mining.set_version_mask","params":["1fffe000"]})")!=stratum::Event::Error);
+        share.versionMask=kVersionMask;assert(proto.submit(share).empty()); // still clamped
+        share.versionMask=allowed;assert(!proto.submit(share).empty());
+        assert(proto.handleLine(R"({"method":"mining.set_version_mask","params":["ffffffff"]})")==stratum::Event::Error);
+    }
+    proto.setMiningCoin(coin::BTC);
     puts("BM1370: wire vectors, fragmented/corrupt UART, PLL, PMBus, thermal/fan/supply interlocks, 64-bit counter and BIP310 passed");
 }
