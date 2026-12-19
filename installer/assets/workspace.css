@@ -51,7 +51,7 @@ body[data-page] #menu svg{width:22px;height:22px}
 body[data-page] #menu .menu-close,body[data-page] #menu[aria-expanded="true"] .menu-open{display:none}
 body[data-page] #menu[aria-expanded="true"] .menu-close{display:inline}
 body[data-page] .ws-links{display:flex;flex-direction:column;flex:1;min-height:0}
-body[data-page] .ws-links>a,body[data-page] .ws-more>summary,body[data-page] #rm-logout{display:flex;align-items:center;gap:24px;height:46px;flex:none;margin:0 0 6px;padding:0 20px;background:none;border:0;color:var(--fg);text-decoration:none;white-space:nowrap}
+body[data-page] .ws-links>a,body[data-page] .ws-more>summary,body[data-page] #rm-logout,body[data-page] #ws-collapse{display:flex;align-items:center;gap:24px;height:46px;flex:none;margin:0 0 6px;padding:0 20px;background:none;border:0;color:var(--fg);text-decoration:none;white-space:nowrap}
 body[data-page] .ws-links>a[aria-current="page"]{color:var(--accent-ink);font-weight:650;background:var(--ws-active)}
 body[data-page] .ws-more>summary{list-style:none}
 body[data-page] .ws-more>summary::-webkit-details-marker{display:none}
@@ -67,7 +67,7 @@ body[data-page] .ws-side #lang,body[data-page] .ws-side #theme{height:36px;min-h
 body[data-page] .ws-side #lang{flex:1;padding:0 12px}
 body[data-page] .ws-side #theme{display:grid;place-items:center;width:36px;padding:0}
 body[data-page] .ws-side #theme svg{width:17px;height:17px}
-body[data-page] #rm-logout{width:100%;gap:15px;margin:0;color:var(--muted)}
+body[data-page] :is(#rm-logout,#ws-collapse){width:100%;gap:15px;margin:0;color:var(--muted)}
 body[data-page] #rm-logout[hidden]{display:none}
 
 /* Page frame */
@@ -93,12 +93,26 @@ body[data-page] .release-banner-close::before,body[data-page] .release-banner-cl
 }
 @media (max-width:1350px){
  :root,:root[data-theme]{--ws-side:180px}
- body[data-page] .ws-links>a,body[data-page] .ws-more>summary,body[data-page] #rm-logout{gap:12px;padding:0 10px}
+ body[data-page] .ws-links>a,body[data-page] .ws-more>summary,body[data-page] #rm-logout,body[data-page] #ws-collapse{gap:12px;padding:0 10px}
  body[data-page] .ws-brand{padding-left:4px;font-size:21px}
  body[data-page] .ws-more-menu{margin-left:35px}
  body[data-page] .chat-bubble{gap:12px;padding:0 10px}
  body[data-page] .chat-bubble .badge{left:24px}
 }
+/* Reduced sidebar (wide screens): icons only, labels kept for assistive technology. */
+@media (min-width:1051px){
+ :root[data-sidebar="collapsed"]{--ws-side:72px}
+ :root[data-sidebar="collapsed"] body[data-page] :is(.ws-brand>span,.ws-links>a>span,.ws-more>summary>span,#rm-logout>span,#ws-collapse>span,.chat-label){position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+ :root[data-sidebar="collapsed"] body[data-page] .ws-brand{padding-left:9px}
+ :root[data-sidebar="collapsed"] body[data-page] :is(.ws-links>a,.ws-more>summary,#rm-logout,#ws-collapse,.chat-bubble){justify-content:center;gap:0;padding:0}
+ :root[data-sidebar="collapsed"] body[data-page] .chat-bubble{width:52px}
+ :root[data-sidebar="collapsed"] body[data-page] .ws-more>summary::after{display:none}
+ :root[data-sidebar="collapsed"] body[data-page] .ws-more-menu{position:fixed;left:calc(var(--ws-side) + 4px);top:auto;z-index:40;min-width:210px;margin:-52px 0 0;padding:6px;background:var(--panel);border:1px solid var(--border);box-shadow:var(--shadow)}
+ :root[data-sidebar="collapsed"] body[data-page] .ws-side-prefs{flex-direction:column;padding:0 0 10px}
+ :root[data-sidebar="collapsed"] body[data-page] .ws-side #lang,:root[data-sidebar="collapsed"] body[data-page] .ws-side #theme{width:52px;flex:none;padding:0;font-size:11px}
+ :root[data-sidebar="collapsed"] body[data-page] #ws-collapse svg{transform:scaleX(-1)}
+}
+@media (max-width:1050px){body[data-page] #ws-collapse{display:none}}
 /* Narrow screens: a 68 px bar with the logo and the menu; the routes open in a drawer. */
 @media (max-width:1050px){
  body[data-page] #site-shell>nav.ws-side{position:sticky;inset:0 auto auto 0;flex-direction:row;align-items:center;width:auto;height:68px;padding:0 6px 0 14px;border-right:0;border-bottom:1px solid var(--border);overflow:visible;transform:none;opacity:1;pointer-events:auto}
