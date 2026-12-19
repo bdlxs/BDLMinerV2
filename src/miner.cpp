@@ -644,10 +644,8 @@ void minerStart(unsigned selectedCoin, uint8_t algo) {
     if (algo == coin::SCRYPT) {
         scryptMode = true;
         stats.minerCount = 0;
-        if (!scryptEngine.begin(scryptAlloc)) {
-            logf("[miner] Scrypt: not enough memory for 2 x %u bytes of scratch\n", unsigned(scrypt::kScratchBytes / 2));
-            return;
-        }
+        // Shown on the dashboard as "a service could not start: not enough memory".
+        if (!runtime::started(scryptEngine.begin(scryptAlloc), runtime::Miner, "Scrypt (2 x 64 KiB scratch)")) return;
         Miner &m = miners[0];
         m.index = 0;
         m.hardware = m.useFill = m.ownsCore = false;
