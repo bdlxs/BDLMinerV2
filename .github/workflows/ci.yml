@@ -91,11 +91,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Install Python 3.12
-        run: |
-          curl -LsSf https://astral.sh/uv/install.sh | sh
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-          "$HOME/.local/bin/uv" venv --seed --python 3.12 "$HOME/venv"
-          echo "$HOME/venv/bin" >> "$GITHUB_PATH"
+        uses: ./.github/actions/python312
       - uses: actions/cache@v6
         with:
           path: |
@@ -124,11 +120,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Install Python 3.12
-        run: |
-          curl -LsSf https://astral.sh/uv/install.sh | sh
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-          "$HOME/.local/bin/uv" venv --seed --python 3.12 "$HOME/venv"
-          echo "$HOME/venv/bin" >> "$GITHUB_PATH"
+        uses: ./.github/actions/python312
       - uses: actions/cache@v6
         with:
           path: |
@@ -215,11 +207,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Install Python 3.12
-        run: |
-          curl -LsSf https://astral.sh/uv/install.sh | sh
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-          "$HOME/.local/bin/uv" venv --seed --python 3.12 "$HOME/venv"
-          echo "$HOME/venv/bin" >> "$GITHUB_PATH"
+        uses: ./.github/actions/python312
       - uses: https://code.forgejo.org/forgejo/download-artifact@v4
         with:
           pattern: unsigned-ci-*
