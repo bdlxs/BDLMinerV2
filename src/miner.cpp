@@ -17,8 +17,10 @@
 
 #include "core/mining_safety.h"
 #include "core/coin.h"
+#ifndef BOARD_ASIC
 #include "core/scrypt.h"
 #include <esp_heap_caps.h>
+#endif
 #include "hw_sha.h"
 #include "log.h"
 #include "ota.h"
@@ -158,7 +160,11 @@ bool useAsm = false;  // sw_sha256d_prefilter() passed its self-test
 void onCandidate(uint32_t nonce, const uint8_t hash[32], void *ctx) {
     const MiningWork &w = *(const MiningWork *)ctx;
     // Scrypt pools count difficulty 65536 times easier (scrypt::difficulty).
+#ifndef BOARD_ASIC
     double d = scryptMode ? scrypt::difficulty(hash) : work::hashDifficulty(hash);
+#else
+    double d = work::hashDifficulty(hash);
+#endif
     uint32_t when = 0;
     portENTER_CRITICAL(&statsMux);
     bool topCandidate = d > top[TOP_SHARES - 1].difficulty;
