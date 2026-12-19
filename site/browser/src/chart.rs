@@ -128,8 +128,11 @@ pub fn render(
         .and_then(|r| r.get_attribute("data-theme"))
         .as_deref()
         != Some("light");
-    let foreground = if dark { "#87919d" } else { "#697482" };
-    let grid = if dark { "#29313a" } else { "#e0e4e8" };
+    let foreground = if dark { "#a5adbc" } else { "#5b6473" };
+    let grid = if dark { "#292b30" } else { "#dcdfe5" };
+    // Workspace palette: blue for the hashrate, green for the number of miners.
+    let rate = if dark { "#2c80ff" } else { "#1f6fff" };
+    let miners = if dark { "#00e78c" } else { "#00804f" };
     let peak = points
         .iter()
         .filter_map(|(_, v)| *v)
@@ -165,10 +168,10 @@ pub fn render(
     }
     if history.is_some() {
         for group in &groups {
-            area(&ctx, group, "#f7931a", bottom, &x_of, &y_of);
+            area(&ctx, group, rate, bottom, &x_of, &y_of);
         }
     }
-    ctx.set_stroke_style_str("#f7931a");
+    ctx.set_stroke_style_str(rate);
     ctx.set_line_width(2.0);
     for group in &groups {
         line(&ctx, group, &x_of, &y_of);
@@ -198,7 +201,7 @@ pub fn render(
         );
         if let Some(best) = values.iter().copied().max_by(|a, b| a.1.total_cmp(&b.1)) {
             let x = x_of(best.0);
-            dot(&ctx, x, y_of(best.1), "#f7931a");
+            dot(&ctx, x, y_of(best.1), rate);
             ctx.set_fill_style_str(foreground);
             ctx.set_text_align(if x > width - 80.0 {
                 "right"
@@ -244,8 +247,8 @@ pub fn render(
             .collect();
         ctx.set_line_width(2.0);
         for group in segments(&series, gap_ms) {
-            area(&ctx, &group, "#4c8dd9", floor, &x_of, &miner_y);
-            ctx.set_stroke_style_str("#4c8dd9");
+            area(&ctx, &group, miners, floor, &x_of, &miner_y);
+            ctx.set_stroke_style_str(miners);
             line(&ctx, &group, &x_of, &miner_y);
         }
         if let Some(time) = history.cursor {
@@ -256,7 +259,7 @@ pub fn render(
             ctx.line_to(x_of(time), floor);
             ctx.stroke();
             if let Some(value) = values.iter().find(|p| p.0 == time) {
-                dot(&ctx, x_of(time), y_of(value.1), "#f7931a");
+                dot(&ctx, x_of(time), y_of(value.1), rate);
             }
         }
     }

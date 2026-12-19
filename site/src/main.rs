@@ -40,6 +40,17 @@ const PAGES: &[Page] = &[
     page!("legal", "legal.html", false, false, false),
 ];
 
+/// The workspace sidebar, with the current page marked for assistive technology
+/// before the runtime loads.
+fn navigation(page: &Page) -> String {
+    let link = format!("<a href=\"{}\"", page.file);
+    include_str!("../templates/navigation.html").replacen(
+        &link,
+        &format!("{link} aria-current=\"page\""),
+        1,
+    )
+}
+
 fn render(page: &Page) -> io::Result<String> {
     let mut extra = String::new();
     if page.chart {
@@ -60,10 +71,7 @@ fn render(page: &Page) -> io::Result<String> {
         &[
             ("head", head),
             ("page_key", html::escape(page.key)),
-            (
-                "navigation",
-                include_str!("../templates/navigation.html").into(),
-            ),
+            ("navigation", navigation(page)),
             ("content", page.body.into()),
             ("footer", include_str!("../templates/footer.html").into()),
             ("chat", include_str!("../templates/chat.html").into()),
@@ -160,6 +168,12 @@ mod tests {
             assert_eq!(document.contains("id=\"installer\""), page.flasher);
             assert!(document.contains("assets/wasm/boot.js"));
             assert_eq!(document.contains("bdl-remote-api"), page.remote);
+            // One sidebar for every page; the legal notice is only linked from the footer.
+            assert!(document.contains("class=\"ws-side\""));
+            assert_eq!(
+                document.matches("aria-current=\"page\"").count(),
+                usize::from(page.key != "legal")
+            );
         }
         assert_eq!(files.len(), 12);
     }

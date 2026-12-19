@@ -1,7 +1,7 @@
 //! Read-only private monitoring. Access values remain in memory, not URLs/storage.
 use crate::dom::*;
 use serde_json::{json, Value};
-use std::{cell::RefCell, sync::LazyLock};
+use std::{cell::RefCell, cmp::Ordering, sync::LazyLock};
 use wasm_bindgen::JsCast;
 use wasm_bindgen_futures::JsFuture;
 use web_sys::{CanvasRenderingContext2d, HtmlCanvasElement};
@@ -19,7 +19,18 @@ struct State {
     metric_temp: bool,
     hover: Option<usize>,
     plot: Option<Plot>,
+    /// History window in hours; 0 means the default 24 h.
+    hours: u64,
+    /// 0 recent activity, 1 machines, 2 readings.
+    tab: usize,
+    /// Sorted column and direction (true = descending).
+    sort: Option<(usize, bool)>,
+    filter: String,
+    detail: bool,
+    /// Rows shown; long periods hold up to 2,016 readings.
+    shown: usize,
 }
+const PAGE: usize = 50;
 #[derive(Clone)]
 struct Access {
     key: bool,
@@ -38,6 +49,24 @@ struct Plot {
     right: f64,
     start: f64,
     end: f64,
+}
+enum Key {
+    Num(f64),
+    Text(String),
+}
+struct Cell {
+    text: String,
+    key: Key,
+    class: &'static str,
+    coin: Option<String>,
+}
+fn cell(text: String, key: Key) -> Cell {
+    Cell {
+        text,
+        key,
+        class: "",
+        coin: None,
+    }
 }
 fn with(f: impl FnOnce(&mut State)) {
     STATE.with(|s| f(&mut s.borrow_mut()));
@@ -62,9 +91,22 @@ fn val(target: &str) -> String {
     value(&id(target))
 }
 fn translate() {
-    for el in all("#remote [data-i]") {
+    for el in all("[data-i]") {
         el.set_text_content(Some(&t(&el.get_attribute("data-i").unwrap_or_default())));
     }
+    for (selector, key, name) in [
+        ("[data-i-ph]", "data-i-ph", "placeholder"),
+        ("[data-i-al]", "data-i-al", "aria-label"),
+    ] {
+        for el in all(selector) {
+            let _ = el.set_attribute(name, &t(&el.get_attribute(key).unwrap_or_default()));
+        }
+    }
+}
+/// Swap a translated label and keep it translatable on the next language change.
+fn label(target: &str, key: &str) {
+    attr(&id(target), "data-i", key);
+    out(target, &t(key));
 }
 fn address(value: &str) -> Option<String> {
     let a = value.trim().split('.').next().unwrap_or_default();
@@ -92,21 +134,126 @@ fn temperature(value: &Value) -> String {
         .map(|n| format(n, json!({"maximumFractionDigits":1})) + " °C")
         .unwrap_or_else(|| "—".into())
 }
+fn iso(ms: f64) -> Value {
+    json!(js_sys::Date::new(&ms.into())
+        .to_iso_string()
+        .as_string()
+        .unwrap_or_default())
+}
 fn stamp(value: &Value) -> String {
     value
         .as_f64()
         .filter(|v| v.is_finite())
         .map(|v| {
-            let stamp = js_sys::Date::new(&v.into())
-                .to_iso_string()
-                .as_string()
-                .unwrap_or_default();
             date(
-                &json!(stamp),
+                &iso(v),
                 json!({"day":"2-digit","month":"short","hour":"2-digit","minute":"2-digit"}),
             )
         })
         .unwrap_or_else(|| "—".into())
+}
+fn clock(ms: f64) -> String {
+    date(&iso(ms), json!({"hour":"2-digit","minute":"2-digit"}))
+}
+fn day(ms: f64) -> String {
+    date(
+        &iso(ms),
+        json!({"year":"numeric","month":"2-digit","day":"2-digit"}),
+    )
+}
+/// "Today at 20:00", "Yesterday at 16:00", otherwise "17 Dec at 08:00" (Paris time).
+fn when(ms: f64) -> String {
+    if !ms.is_finite() {
+        return "—".into();
+    }
+    let today = now();
+    if day(ms) == day(today) {
+        format!("{} {}", t("Today at"), clock(ms))
+    } else if day(ms) == day(today - 86_400_000.0) {
+        format!("{} {}", t("Yesterday at"), clock(ms))
+    } else {
+        format!(
+            "{} {} {}",
+            date(&iso(ms), json!({"day":"numeric","month":"short"})),
+            t("at"),
+            clock(ms)
+        )
+    }
+}
+fn count(value: usize, one: &str, many: &str) -> String {
+    t(if value == 1 { one } else { many }).replace("{n}", &value.to_string())
+}
+fn rows(value: &Value) -> &[Value] {
+    value.as_array().map(Vec::as_slice).unwrap_or(&[])
+}
+fn coin_name(code: &str) -> String {
+    match code {
+        "BTC" => "Bitcoin".into(),
+        "BCH" => "Bitcoin Cash".into(),
+        "BSV" => "Bitcoin SV".into(),
+        "LTC" => "Litecoin".into(),
+        "DOGE" => "Dogecoin".into(),
+        "DGB" => "DigiByte".into(),
+        "XEC" => "eCash".into(),
+        "" => "—".into(),
+        other => other.into(),
+    }
+}
+fn coin_mark(code: &str) -> (String, bool) {
+    if code == "BTC" {
+        ("₿".into(), false)
+    } else {
+        (
+            code.chars()
+                .next()
+                .map(String::from)
+                .unwrap_or_else(|| "·".into()),
+            true,
+        )
+    }
+}
+fn coin_badge(code: &str) -> String {
+    let (mark, other) = coin_mark(code);
+    format!(
+        "<span class=\"coin{}\" aria-hidden=\"true\">{}</span>",
+        if other { " other" } else { "" },
+        escape(&mark)
+    )
+}
+fn hours(s: &State) -> u64 {
+    if s.hours == 0 {
+        24
+    } else {
+        s.hours
+    }
+}
+/// Online miners, all miners and the online average temperature.
+fn fleet_numbers(s: &State) -> (usize, usize, Option<f64>) {
+    let Some(data) = &s.fleet else {
+        return (0, 0, None);
+    };
+    let miners = rows(&data["miners"]);
+    let online: Vec<_> = miners.iter().filter(|m| m["online"] == true).collect();
+    let temps: Vec<f64> = online
+        .iter()
+        .filter_map(|m| m["temp_c"].as_f64().filter(|v| v.is_finite()))
+        .collect();
+    let average = (!temps.is_empty()).then(|| temps.iter().sum::<f64>() / temps.len() as f64);
+    (online.len(), miners.len(), average)
+}
+fn miner_name(s: &State, miner: &Value) -> String {
+    s.fleet
+        .as_ref()
+        .and_then(|f| rows(&f["miners"]).iter().find(|m| m["id"] == *miner))
+        .map(|m| string(&m["name"]))
+        .unwrap_or_default()
+}
+fn miner_coin(s: &State, miner: &Value) -> String {
+    s.fleet
+        .as_ref()
+        .and_then(|f| rows(&f["miners"]).iter().find(|m| m["id"] == *miner))
+        .map(|m| string(&m["coin"]).to_uppercase())
+        .unwrap_or_default()
 }
 fn clear_history(s: &mut State) {
     s.series = None;
@@ -126,7 +273,6 @@ fn clear_history(s: &mut State) {
         out(key, "—");
     }
     out("history-range", "");
-    html(&id("history-rows"), "");
     disabled(&id("export-history"), true);
     if let Some(canvas) = get(&id("chart")).and_then(|e| e.dyn_into::<HtmlCanvasElement>().ok()) {
         if let Some(ctx) = canvas
@@ -139,6 +285,22 @@ fn clear_history(s: &mut State) {
         }
     }
 }
+fn show_detail(s: &State) {
+    hide("history", !s.detail);
+    attr(
+        &id("detail-link"),
+        "aria-expanded",
+        if s.detail { "true" } else { "false" },
+    );
+    label(
+        "detail-label",
+        if s.detail {
+            "Hide details"
+        } else {
+            "View details"
+        },
+    );
+}
 fn lock_state(s: &mut State) {
     if let Some(root) = get("remote") {
         class(&root, "on", false);
@@ -147,18 +309,27 @@ fn lock_state(s: &mut State) {
     s.history_version += 1;
     s.access = None;
     s.fleet = None;
+    s.detail = false;
+    s.filter.clear();
+    s.sort = None;
     clear_history(s);
     window().clear_timeout_with_handle(s.timer);
     set_value(&id("key"), "");
+    set_value(&id("search"), "");
     hide("login", false);
-    for key in ["logout", "history", "manage", "empty"] {
+    for key in ["logout", "board", "manage", "empty", "commands"] {
         hide(key, true);
     }
-    html(&id("miners"), "");
-    html(&id("history-miner"), "");
-    out("total", "—");
+    for key in ["miners", "history-miner", "head", "rows"] {
+        html(&id(key), "");
+    }
+    for key in ["total", "online", "power", "temp", "coin", "active"] {
+        out(key, "—");
+    }
+    out("online", "");
     out("updated", "");
     out("notice", "");
+    show_detail(s);
     translate();
 }
 async fn api(path: &str, method: &str) -> Result<Value, String> {
@@ -216,21 +387,115 @@ async fn api(path: &str, method: &str) -> Result<Value, String> {
     }
     Ok(data)
 }
+/// Large figure, online count and the chart command follow the selected metric.
+fn headline(s: &State) {
+    let (online, _, average) = fleet_numbers(s);
+    label(
+        "rate-label",
+        if s.metric_temp {
+            "Average temperature"
+        } else {
+            "Hashrate"
+        },
+    );
+    let total = if s.metric_temp {
+        temperature(&average.map(Value::from).unwrap_or(Value::Null))
+    } else {
+        hash(
+            s.fleet
+                .as_ref()
+                .map(|f| &f["hashrate"])
+                .unwrap_or(&Value::Null),
+        )
+    };
+    out("total", &total);
+    if s.fleet.is_some() {
+        out(
+            "online",
+            &if online == 0 {
+                t("No miner online")
+            } else {
+                count(online, "{n} miner online", "{n} miners online")
+            },
+        );
+    }
+    if let Some(el) = get(&id("online")) {
+        class(&el, "none", online == 0);
+    }
+    label(
+        "metric",
+        if s.metric_temp {
+            "Hashrate"
+        } else {
+            "Temperature"
+        },
+    );
+    attr(
+        &id("metric"),
+        "aria-label",
+        &t(if s.metric_temp {
+            "Show hashrate"
+        } else {
+            "Show temperature"
+        }),
+    );
+    attr(
+        &id("metric"),
+        "aria-pressed",
+        if s.metric_temp { "true" } else { "false" },
+    );
+}
+fn summary(s: &State) {
+    let Some(data) = &s.fleet else {
+        return;
+    };
+    let miners = rows(&data["miners"]);
+    let (online, total, average) = fleet_numbers(s);
+    out("power", &hash(&data["hashrate"]));
+    out(
+        "temp",
+        &temperature(&average.map(Value::from).unwrap_or(Value::Null)),
+    );
+    let mut coins: Vec<String> = miners
+        .iter()
+        .map(|m| string(&m["coin"]).to_uppercase())
+        .filter(|c| !c.is_empty())
+        .collect();
+    coins.sort();
+    coins.dedup();
+    let (name, code) = match coins.as_slice() {
+        [one] => (coin_name(one), one.clone()),
+        [] => ("—".into(), String::new()),
+        _ => (t("Several coins"), String::new()),
+    };
+    out("coin", &name);
+    let (mark, other) = coin_mark(&code);
+    out("coin-mark", &mark);
+    if let Some(el) = get(&id("coin-mark")) {
+        class(&el, "other", other);
+    }
+    let mut active = count(online, "{n} active machine", "{n} active machines");
+    if total > online {
+        active += &format!(" · {} {}", total - online, t("offline"));
+    }
+    out("active", &active);
+    headline(s);
+}
 fn render(s: &mut State, data: Value) {
     if let Some(root) = get("remote") {
         class(&root, "on", true);
     }
-    out("total", &hash(&data["hashrate"]));
     out(
         "updated",
         &(t("Updated") + " " + &stamp(&data["recorded_at"])),
     );
     hide("login", true);
     hide("logout", false);
+    hide("commands", false);
     hide("manage", !s.access.as_ref().map(|a| a.key).unwrap_or(false));
-    let miners = data["miners"].as_array().map(Vec::as_slice).unwrap_or(&[]);
+    let miners = rows(&data["miners"]);
     hide("empty", !miners.is_empty());
-    hide("history", miners.is_empty());
+    hide("board", miners.is_empty());
     let mut cards = String::new();
     let mut options = String::new();
     for miner in miners {
@@ -267,7 +532,7 @@ fn render(s: &mut State, data: Value) {
             }) + " · "
                 + &string(&miner["pool"]),
         );
-        cards+=&format!("<article class=\"miner{}\" data-id=\"{}\"><div class=\"heading\"><h2>{}</h2><span class=\"state\">{}</span></div><small>{}</small><div class=\"rate\">{}</div><small>{} · {}</small><div class=\"metrics\">{metrics}</div></article>",if miner["online"]==true{""}else{" offline"},escape(&string(&miner["id"])),escape(&string(&miner["name"])),escape(&t(if miner["online"]==true{"Online"}else{"Offline"})),escape(&format!("{} · {} · {}",string(&miner["board"]),string(&miner["v"]),string(&miner["coin"]))),escape(&hash(&miner["hashrate"])),escape(&t("Last report")),escape(&duration(&miner["age_s"])));
+        cards+=&format!("<article class=\"miner{}\" data-id=\"{}\"><div class=\"heading\"><h3>{}</h3><span class=\"state\">{}</span></div><small>{}</small><div class=\"rate\">{}</div><small>{} · {}</small><div class=\"metrics\">{metrics}</div></article>",if miner["online"]==true{""}else{" offline"},escape(&string(&miner["id"])),escape(&string(&miner["name"])),escape(&t(if miner["online"]==true{"Online"}else{"Offline"})),escape(&format!("{} · {} · {}",string(&miner["board"]),string(&miner["v"]),string(&miner["coin"]))),escape(&hash(&miner["hashrate"])),escape(&t("Last report")),escape(&duration(&miner["age_s"])));
         options += &format!(
             "<option value=\"{}\">{}</option>",
             escape(&string(&miner["id"])),
@@ -277,10 +542,13 @@ fn render(s: &mut State, data: Value) {
     let chosen = val("history-miner");
     html(&id("miners"), &cards);
     html(&id("history-miner"), &options);
+    disabled(&id("history-miner"), miners.len() < 2);
     if miners.iter().any(|m| m["id"] == chosen) {
         set_value(&id("history-miner"), &chosen);
     }
     s.fleet = Some(data);
+    summary(s);
+    render_table(s);
 }
 fn history_stats(s: &State) {
     let data = s.series.as_ref().unwrap_or(&Value::Null);
@@ -321,47 +589,320 @@ fn history_stats(s: &State) {
             t("No history yet.")
         },
     );
-    let points = data["points"].as_array().map(Vec::as_slice).unwrap_or(&[]);
+    let points = rows(&data["points"]);
     disabled(&id("export-history"), points.is_empty());
-    let rows = points
-        .iter()
-        .rev()
-        .take(8)
-        .map(|p| {
-            let values = [
-                stamp(&p["t"]),
-                hash(&p["rate"]),
-                temperature(&p["temp"]),
-                number(p.get("samples").unwrap_or(&json!(1))),
-            ];
-            format!(
-                "<tr>{}</tr>",
-                values
-                    .iter()
-                    .map(|v| format!("<td>{}</td>", escape(v)))
-                    .collect::<String>()
-            )
-        })
-        .collect::<String>();
-    html(&id("history-rows"), &rows);
-    if let Some(button) = query("#remote [data-metric=temp]") {
-        let _ = button
-            .toggle_attribute_with_force("disabled", !points.iter().any(|p| p["temp"].is_number()));
-    }
+    disabled(
+        &id("metric"),
+        !s.metric_temp && !points.iter().any(|p| p["temp"].is_number()),
+    );
+    render_table(s);
 }
 fn whole(value: &Value) -> u64 {
     value.as_u64().unwrap_or(0)
 }
+/// The three table views, built only from the fleet and the selected miner's readings.
+/// Column headings, rows and the filter choices of one table view.
+type View = (
+    Vec<&'static str>,
+    Vec<Vec<Cell>>,
+    Vec<(&'static str, &'static str)>,
+);
+fn table(s: &State) -> View {
+    if s.tab == 1 {
+        let heads = vec!["Machine", "Model", "Coin", "Pool", "Hashrate", "Status"];
+        let miners = s.fleet.as_ref().map(|f| rows(&f["miners"])).unwrap_or(&[]);
+        let list = miners
+            .iter()
+            .filter(|m| match s.filter.as_str() {
+                "online" => m["online"] == true,
+                "offline" => m["online"] != true,
+                _ => true,
+            })
+            .map(|m| {
+                let online = m["online"] == true;
+                let coin = string(&m["coin"]).to_uppercase();
+                let pool = string(&m["pool"]);
+                let mut pool_cell = cell(
+                    if m["pool_connected"] == true {
+                        pool.clone()
+                    } else {
+                        format!("{pool} · {}", t("Disconnected"))
+                    },
+                    Key::Text(pool),
+                );
+                if m["pool_connected"] != true {
+                    pool_cell.class = "off";
+                }
+                let mut rate = cell(
+                    hash(&m["hashrate"]),
+                    Key::Num(finite(&m["hashrate"]).unwrap_or(-1.0)),
+                );
+                if !online {
+                    rate.class = "off";
+                }
+                vec![
+                    cell(string(&m["name"]), Key::Text(string(&m["name"]))),
+                    cell(
+                        format!("{} · {}", string(&m["board"]), string(&m["v"])),
+                        Key::Text(string(&m["board"])),
+                    ),
+                    Cell {
+                        coin: Some(coin.clone()),
+                        ..cell(coin.clone(), Key::Text(coin))
+                    },
+                    pool_cell,
+                    rate,
+                    cell(
+                        t(if online { "Online" } else { "Offline" }),
+                        Key::Num(if online { 1.0 } else { 0.0 }),
+                    ),
+                ]
+            })
+            .collect();
+        return (
+            heads,
+            list,
+            vec![("", "All"), ("online", "Online"), ("offline", "Offline")],
+        );
+    }
+    let filters = vec![
+        ("", "All"),
+        ("restarts", "Observed restarts"),
+        ("no-temp", "No temperature"),
+    ];
+    let heads = if s.tab == 0 {
+        vec!["Date", "Measure", "Coin", "Machine", "Hashrate", "Reports"]
+    } else {
+        vec![
+            "Date",
+            "Temperature",
+            "Coin",
+            "Machine",
+            "Hashrate range",
+            "Peak temperature",
+        ]
+    };
+    let Some(series) = &s.series else {
+        return (heads, vec![], filters);
+    };
+    let name = miner_name(s, &series["miner"]);
+    let coin = miner_coin(s, &series["miner"]);
+    let mut previous: Option<&Value> = None;
+    let mut list = Vec::new();
+    for p in rows(&series["points"]) {
+        let restart = p["mixed_boots"] == true
+            || previous
+                .map(|b| !p["boot"].is_null() && *b != p["boot"])
+                .unwrap_or(false);
+        previous = Some(&p["boot"]);
+        let keep = match s.filter.as_str() {
+            "restarts" => restart,
+            "no-temp" => !p["temp"].is_number(),
+            _ => true,
+        };
+        if !keep {
+            continue;
+        }
+        let time = p["t"].as_f64().unwrap_or(f64::NAN);
+        let samples = p.get("samples").unwrap_or(&json!(1)).clone();
+        let mut row = vec![cell(when(time), Key::Num(time))];
+        if s.tab == 0 {
+            row.push(cell(
+                t(if restart {
+                    "Restart observed"
+                } else {
+                    "Mining reading"
+                }),
+                Key::Text(if restart { "1" } else { "0" }.into()),
+            ));
+        } else {
+            row.push(cell(
+                temperature(&p["temp"]),
+                Key::Num(p["temp"].as_f64().unwrap_or(f64::NEG_INFINITY)),
+            ));
+        }
+        row.push(Cell {
+            coin: Some(coin.clone()),
+            ..cell(coin.clone(), Key::Text(coin.clone()))
+        });
+        row.push(cell(name.clone(), Key::Text(name.clone())));
+        if s.tab == 0 {
+            row.push(cell(
+                hash(&p["rate"]),
+                Key::Num(finite(&p["rate"]).unwrap_or(-1.0)),
+            ));
+            let reports = samples.as_u64().unwrap_or(1) as usize;
+            row.push(cell(
+                count(reports, "{n} report", "{n} reports"),
+                Key::Num(reports as f64),
+            ));
+        } else {
+            let low = p.get("min_rate").unwrap_or(&p["rate"]);
+            let high = p.get("max_rate").unwrap_or(&p["rate"]);
+            row.push(cell(
+                format!("{} – {}", hash(low), hash(high)),
+                Key::Num(finite(high).unwrap_or(-1.0)),
+            ));
+            let peak = p.get("max_temp").unwrap_or(&p["temp"]);
+            row.push(cell(
+                temperature(peak),
+                Key::Num(peak.as_f64().unwrap_or(f64::NEG_INFINITY)),
+            ));
+        }
+        list.push(row);
+    }
+    list.reverse();
+    (heads, list, filters)
+}
+fn render_table(s: &State) {
+    if get(&id("rows")).is_none() {
+        return;
+    }
+    let (heads, mut list, filters) = table(s);
+    let search = val("search").trim().to_lowercase();
+    if !search.is_empty() {
+        list.retain(|row| row.iter().any(|c| c.text.to_lowercase().contains(&search)));
+    }
+    if let Some((column, descending)) = s.sort {
+        list.sort_by(|a, b| {
+            let order = match (&a[column].key, &b[column].key) {
+                (Key::Num(x), Key::Num(y)) => x.total_cmp(y),
+                (Key::Text(x), Key::Text(y)) => x.to_lowercase().cmp(&y.to_lowercase()),
+                _ => Ordering::Equal,
+            };
+            if descending {
+                order.reverse()
+            } else {
+                order
+            }
+        });
+    }
+    let total = list.len();
+    list.truncate(s.shown.max(PAGE));
+    let head = heads
+        .iter()
+        .enumerate()
+        .map(|(i, h)| {
+            let sort = match s.sort {
+                Some((c, true)) if c == i => "descending",
+                Some((c, false)) if c == i => "ascending",
+                _ => "none",
+            };
+            format!(
+                "<th scope=\"col\" aria-sort=\"{sort}\"><button type=\"button\" data-sort=\"{i}\">{}</button></th>",
+                escape(&t(h))
+            )
+        })
+        .collect::<String>();
+    html(&id("head"), &format!("<tr>{head}</tr>"));
+    let body = list
+        .iter()
+        .map(|row| {
+            let cells = row
+                .iter()
+                .map(|c| {
+                    format!(
+                        "<td{}>{}{}</td>",
+                        if c.class.is_empty() {
+                            String::new()
+                        } else {
+                            format!(" class=\"{}\"", c.class)
+                        },
+                        c.coin.as_deref().map(coin_badge).unwrap_or_default(),
+                        escape(&c.text)
+                    )
+                })
+                .collect::<String>();
+            format!("<tr>{cells}</tr>")
+        })
+        .collect::<String>();
+    html(&id("rows"), &body);
+    let remaining = total.saturating_sub(list.len());
+    hide("more", remaining == 0);
+    out(
+        "more",
+        &t("Show more ({n} more)").replace("{n}", &remaining.to_string()),
+    );
+    let empty = if total > 0 {
+        None
+    } else if s.tab != 1 && s.series.is_none() {
+        Some(if s.fleet.is_some() {
+            "Loading readings…"
+        } else {
+            "No history yet."
+        })
+    } else if s.tab != 1
+        && s.filter.is_empty()
+        && search.is_empty()
+        && s.series
+            .as_ref()
+            .map(|v| rows(&v["points"]).is_empty())
+            .unwrap_or(true)
+    {
+        Some("No history yet.")
+    } else {
+        Some("No result")
+    };
+    hide("table-empty", empty.is_none());
+    out("table-empty", &empty.map(t).unwrap_or_default());
+    let options = filters
+        .iter()
+        .map(|(value, name)| {
+            format!(
+                "<label><input type=\"radio\" name=\"rm-filter\" value=\"{value}\"{}> {}</label>",
+                if s.filter == *value { " checked" } else { "" },
+                escape(&t(name))
+            )
+        })
+        .collect::<String>();
+    html(
+        &id("filter-options"),
+        &format!(
+            "<legend class=\"visually-hidden\">{}</legend>{options}",
+            escape(&t("Filters"))
+        ),
+    );
+    attr(
+        &id("filter"),
+        "data-active",
+        if s.filter.is_empty() { "false" } else { "true" },
+    );
+    let active = filters
+        .iter()
+        .find(|(value, _)| !s.filter.is_empty() && *value == s.filter)
+        .map(|(_, name)| format!("{} · {}", t("Filters"), t(name)))
+        .unwrap_or_else(|| t("Filters"));
+    attr(&id("filter-label"), "aria-label", &active);
+}
+fn set_tab(s: &mut State, tab: usize) {
+    s.tab = tab.min(2);
+    s.shown = 0;
+    s.sort = None;
+    s.filter.clear();
+    set_value(&id("search"), "");
+    for el in all("#remote [data-tab]") {
+        let selected = el.get_attribute("data-tab").as_deref() == Some(&s.tab.to_string());
+        let _ = el.set_attribute("aria-selected", if selected { "true" } else { "false" });
+        let _ = el.set_attribute("tabindex", if selected { "0" } else { "-1" });
+    }
+    attr(
+        &id("table-panel"),
+        "aria-labelledby",
+        &id(&format!("tab-{}", s.tab)),
+    );
+    remove_attr(&id("filter"), "open");
+    render_table(s);
+}
 async fn history() {
     let miner = val("history-miner");
-    let hours = val("hours").parse::<u64>().unwrap_or(24);
     if miner.is_empty() {
         return;
     }
-    let mut request = (0, 0);
+    let mut request = (0, 0, 24);
     with(|s| {
         s.history_version += 1;
-        request = (s.version, s.history_version);
+        request = (s.version, s.history_version, hours(s));
+        let hours = request.2;
         if s.series
             .as_ref()
             .map(|v| v["miner"] != miner || v["hours"] != hours)
@@ -371,8 +912,10 @@ async fn history() {
             out("history-note", &t("Loading readings…"));
             hide("chart-empty", false);
             out("chart-empty", &t("Loading readings…"));
+            render_table(s);
         }
     });
+    let hours = request.2;
     let result = api(
         &format!(
             "/api/remote/history?miner={}&hours={hours}",
@@ -382,7 +925,7 @@ async fn history() {
     )
     .await;
     with(|s| {
-        if (s.version, s.history_version) != request {
+        if (s.version, s.history_version) != (request.0, request.1) {
             return;
         }
         match result {
@@ -390,6 +933,7 @@ async fn history() {
                 data["miner"] = miner.into();
                 data["hours"] = hours.into();
                 s.series = Some(data);
+                s.shown = 0;
                 s.hover = None;
                 history_stats(s);
                 draw(s);
@@ -399,9 +943,21 @@ async fn history() {
                 hide("chart-empty", false);
                 out("chart-empty", &t("History unavailable"));
                 out("history-note", &error);
+                render_table(s);
             }
         }
     });
+}
+/// Hashrate axis unit chosen from the largest value, so ticks read like "6,15".
+fn scale(max: f64) -> (f64, &'static str) {
+    let units = ["H/s", "kH/s", "MH/s", "GH/s", "TH/s", "PH/s", "EH/s"];
+    let mut divisor = 1.0;
+    let mut i = 0;
+    while max / divisor >= 1000.0 && i < 6 {
+        divisor *= 1000.0;
+        i += 1;
+    }
+    (divisor, units[i])
 }
 fn draw(s: &mut State) {
     let Some(series) = s.series.as_ref() else {
@@ -428,10 +984,7 @@ fn draw(s: &mut State) {
         return;
     };
     let _ = ctx.scale(ratio, ratio);
-    let rows = series["points"]
-        .as_array()
-        .map(Vec::as_slice)
-        .unwrap_or(&[]);
+    let rows = rows(&series["points"]);
     let points: Vec<_> = rows
         .iter()
         .enumerate()
@@ -503,53 +1056,65 @@ fn draw(s: &mut State) {
         (low - padding).max(0.0)
     };
     let max = high + padding;
-    let left = if width < 500.0 { 68.0 } else { 86.0 };
-    let right = width - 12.0;
-    let top = 16.0;
-    let bottom = height - 34.0;
+    let narrow = width < 500.0;
+    let left = if narrow { 70.0 } else { 101.0 };
+    let right = width - 14.0;
+    let top = 12.0;
+    let bottom = height - 29.0;
     let x = |time: f64| left + (right - left) * (time - start) / (end - start);
     let y = |value: f64| bottom - (bottom - top) * (value - min) / (max - min);
     let dark = document()
         .document_element()
         .and_then(|r| r.get_attribute("data-theme"))
         .as_deref()
-        == Some("dark");
-    let foreground = if dark { "#87919d" } else { "#697482" };
-    ctx.set_font("11px system-ui");
+        != Some("light");
+    let foreground = if dark { "#eeeeee" } else { "#3d4450" };
+    let color = if dark { "#2c80ff" } else { "#1f6fff" };
+    let (divisor, unit) = scale(max);
+    let axis = |value: f64| {
+        if s.metric_temp {
+            format(
+                value,
+                json!({"minimumFractionDigits":1,"maximumFractionDigits":1}),
+            )
+        } else {
+            format(
+                value / divisor,
+                json!({"minimumFractionDigits":2,"maximumFractionDigits":2}),
+            )
+        }
+    };
+    ctx.set_font(&format!(
+        "{}px Inter, Arial, sans-serif",
+        if narrow { 12 } else { 15 }
+    ));
     ctx.set_fill_style_str(foreground);
-    ctx.set_stroke_style_str(if dark { "#29313a" } else { "#e0e4e8" });
-    ctx.set_line_width(1.0);
-    for i in 0..5 {
-        let value = min + (max - min) * f64::from(i) / 4.0;
-        let py = y(value);
-        ctx.begin_path();
-        ctx.move_to(left, py);
-        ctx.line_to(right, py);
-        ctx.stroke();
-        let label = if s.metric_temp {
-            temperature(&json!(value))
-        } else {
-            hash(&json!(value))
-        };
-        let _ = ctx.fill_text(&label, 0.0, py + 4.0);
+    ctx.set_text_align("right");
+    for i in 0..6 {
+        let value = max - (max - min) * f64::from(i) / 5.0;
+        let _ = ctx.fill_text(&format!("{}  –", axis(value)), left - 24.0, y(value) + 5.0);
     }
-    let ticks = if width < 500.0 { 3 } else { 6 };
-    for i in 0..ticks {
-        let time = start + (end - start) * f64::from(i) / f64::from(ticks - 1);
-        ctx.set_text_align(if i == 0 {
-            "left"
-        } else if i == ticks - 1 {
-            "right"
+    ctx.set_text_align("center");
+    for i in 0..6 {
+        if narrow && i % 2 == 1 {
+            continue;
+        }
+        let time = start + (end - start) * f64::from(i) / 5.45;
+        let px = x(time);
+        ctx.fill_rect(px, bottom + 1.0, 1.0, 8.0);
+        let tick = if hours(s) > 24 {
+            date(&iso(time), json!({"weekday":"short","day":"numeric"}))
         } else {
-            "center"
-        });
-        let _ = ctx.fill_text(&stamp(&json!(time)), x(time), height - 9.0);
+            clock(time)
+        };
+        let _ = ctx.fill_text(&tick, px, height - 3.0);
     }
     ctx.set_text_align("left");
-    let color = if s.metric_temp { "#5d9eff" } else { "#f7931a" };
     ctx.set_stroke_style_str(color);
     ctx.set_fill_style_str(color);
-    ctx.set_line_width(2.0);
+    ctx.set_line_width(3.8);
+    ctx.set_line_join("round");
+    ctx.set_line_cap("round");
     let interval = series["interval_ms"].as_f64().unwrap_or(300000.0);
     let mut previous: Option<&Point> = None;
     ctx.begin_path();
@@ -572,20 +1137,10 @@ fn draw(s: &mut State) {
         previous = Some(point);
     }
     ctx.stroke();
-    if let Some(average) = series["summary"][if s.metric_temp {
-        "temperature_average"
-    } else {
-        "average"
-    }]
-    .as_f64()
-    {
-        let _ = ctx.set_line_dash(&js_sys::Array::of2(&5.into(), &5.into()));
-        ctx.set_stroke_style_str(foreground);
+    if let Some(last) = points.last() {
         ctx.begin_path();
-        ctx.move_to(left, y(average));
-        ctx.line_to(right, y(average));
-        ctx.stroke();
-        let _ = ctx.set_line_dash(&js_sys::Array::new());
+        let _ = ctx.arc(x(last.t), y(last.value), 6.0, 0.0, std::f64::consts::TAU);
+        ctx.fill();
     }
     let chosen = s.hover.and_then(|i| points.iter().find(|p| p.index == i));
     hide("chart-tooltip", chosen.is_none());
@@ -593,13 +1148,16 @@ fn draw(s: &mut State) {
         let px = x(point.t);
         let py = y(point.value);
         ctx.set_stroke_style_str(foreground);
+        ctx.set_line_width(1.0);
+        ctx.set_global_alpha(0.45);
         ctx.begin_path();
         ctx.move_to(px, top);
         ctx.line_to(px, bottom);
         ctx.stroke();
+        ctx.set_global_alpha(1.0);
         ctx.set_fill_style_str(color);
         ctx.begin_path();
-        let _ = ctx.arc(px, py, 4.0, 0.0, std::f64::consts::TAU);
+        let _ = ctx.arc(px, py, 5.0, 0.0, std::f64::consts::TAU);
         ctx.fill();
         if let Some(tip) = get(&id("chart-tooltip")) {
             for (selector, label) in [
@@ -646,6 +1204,7 @@ fn draw(s: &mut State) {
             }
         }
     }
+    let miner = miner_name(s, &series["miner"]);
     attr(
         &id("chart"),
         "aria-label",
@@ -653,7 +1212,15 @@ fn draw(s: &mut State) {
             "Temperature"
         } else {
             "Hashrate"
-        }) + " · "
+        }) + if s.metric_temp { " (°C)" } else { "" }
+            + &if s.metric_temp {
+                String::new()
+            } else {
+                format!(" ({unit})")
+            }
+            + " · "
+            + &miner
+            + " · "
             + &points.len().to_string()
             + " "
             + &t("readings")
@@ -690,17 +1257,18 @@ async fn refresh() {
             if s.version == version || s.access.is_none() {
                 out("notice", &error);
             }
-            if s.fleet.is_some() && s.version == version {
-                out(
-                    "updated",
-                    &t("Connection failed. Last readings may be out of date."),
-                );
-                out("total", "—");
-                for card in all("#rm-miners .miner") {
-                    class(&card, "offline", true);
-                    if let Some(state) = card.query_selector(".state").ok().flatten() {
-                        state.set_text_content(Some(&t("Offline")));
+            if s.version == version {
+                if let Some(mut fleet) = s.fleet.take() {
+                    // Without a fresh answer nothing can be shown as online.
+                    for miner in fleet["miners"].as_array_mut().into_iter().flatten() {
+                        miner["online"] = false.into();
                     }
+                    fleet["hashrate"] = Value::Null;
+                    render(s, fleet);
+                    out(
+                        "updated",
+                        &t("Connection failed. Last readings may be out of date."),
+                    );
                 }
             }
         }),
@@ -731,6 +1299,10 @@ pub fn init() {
         return;
     }
     translate();
+    with(|s| {
+        show_detail(s);
+        render_table(s);
+    });
     on_id(&id("login-form"), "submit", |event| {
         event.prevent_default();
         let value = val("key").trim().to_string();
@@ -760,34 +1332,150 @@ pub fn init() {
     click(&id("logout"), || {
         forget("bdl-remote-address");
         with(lock_state);
+        focus(&id("key"));
     });
-    for key in ["history-miner", "hours"] {
-        on_id(&id(key), "change", |_| {
+    on_id(&id("history-miner"), "change", |_| {
+        run(async {
+            history().await;
+        })
+    });
+    for button in all("#remote [data-hours]") {
+        let value = button
+            .get_attribute("data-hours")
+            .and_then(|v| v.parse::<u64>().ok())
+            .unwrap_or(24);
+        on(button.as_ref(), "click", move |_| {
+            with(|s| s.hours = value);
+            for el in all("#remote [data-hours]") {
+                let pressed = el.get_attribute("data-hours").as_deref() == Some(&value.to_string());
+                let _ = el.set_attribute("aria-pressed", if pressed { "true" } else { "false" });
+            }
             run(async {
                 history().await;
             })
         });
     }
-    for button in all("#remote [data-metric]") {
-        let temp = button.get_attribute("data-metric").as_deref() == Some("temp");
-        on(button.as_ref(), "click", move |_| {
-            with(|s| {
-                s.metric_temp = temp;
-                s.hover = None;
-                for el in all("#remote [data-metric]") {
-                    let _ = el.set_attribute(
-                        "aria-pressed",
-                        if (el.get_attribute("data-metric").as_deref() == Some("temp")) == temp {
-                            "true"
-                        } else {
-                            "false"
-                        },
-                    );
-                }
-                draw(s);
-            })
+    click(&id("metric"), || {
+        with(|s| {
+            s.metric_temp = !s.metric_temp;
+            s.hover = None;
+            headline(s);
+            draw(s);
+        })
+    });
+    click(&id("detail-link"), || {
+        let mut open = false;
+        with(|s| {
+            s.detail = !s.detail;
+            open = s.detail;
+            show_detail(s);
+        });
+        if open {
+            if let Some(section) = get(&id("history")) {
+                let _ = call(&section, "scrollIntoView", &[js(&json!({"block":"start"}))]);
+            }
+        }
+    });
+    for button in all("#remote [data-tab]") {
+        let tab = button
+            .get_attribute("data-tab")
+            .and_then(|v| v.parse::<usize>().ok())
+            .unwrap_or(0);
+        on(button.as_ref(), "click", move |_| with(|s| set_tab(s, tab)));
+        on(button.as_ref(), "keydown", move |event| {
+            let Some(key) = event.dyn_ref::<web_sys::KeyboardEvent>().map(|e| e.key()) else {
+                return;
+            };
+            let next = match key.as_str() {
+                "ArrowRight" => (tab + 1) % 3,
+                "ArrowLeft" => (tab + 2) % 3,
+                "Home" => 0,
+                "End" => 2,
+                _ => return,
+            };
+            event.prevent_default();
+            with(|s| set_tab(s, next));
+            focus(&id(&format!("tab-{next}")));
         });
     }
+    on_id(&id("search"), "input", |_| {
+        with(|s| {
+            s.shown = 0;
+            render_table(s);
+        })
+    });
+    click(&id("more"), || {
+        with(|s| {
+            s.shown = s.shown.max(PAGE) + PAGE;
+            render_table(s);
+        })
+    });
+    on_id(&id("head"), "click", |event| {
+        let Some(button) = event
+            .target()
+            .and_then(|e| e.dyn_into::<web_sys::Element>().ok())
+            .and_then(|e| e.closest("[data-sort]").ok().flatten())
+        else {
+            return;
+        };
+        let Some(column) = button
+            .get_attribute("data-sort")
+            .and_then(|v| v.parse::<usize>().ok())
+        else {
+            return;
+        };
+        with(|s| {
+            s.sort = Some(match s.sort {
+                Some((c, descending)) if c == column => (column, !descending),
+                _ => (column, false),
+            });
+            render_table(s);
+        });
+        if let Some(el) = query(&format!("#rm-head [data-sort=\"{column}\"]")) {
+            let _ = call(&el, "focus", &[]);
+        }
+    });
+    on_id(&id("filter-options"), "change", |event| {
+        let Some(input) = event
+            .target()
+            .and_then(|e| e.dyn_into::<web_sys::HtmlInputElement>().ok())
+        else {
+            return;
+        };
+        with(|s| {
+            s.filter = input.value();
+            s.shown = 0;
+            render_table(s);
+        });
+        remove_attr(&id("filter"), "open");
+        if let Some(summary) = query("#rm-filter summary") {
+            let _ = call(&summary, "focus", &[]);
+        }
+    });
+    on(document().as_ref(), "click", |event| {
+        if let (Some(filter), Some(target)) = (
+            get(&id("filter")),
+            event
+                .target()
+                .and_then(|e| e.dyn_into::<web_sys::Node>().ok()),
+        ) {
+            if !filter.contains(Some(&target)) {
+                let _ = filter.remove_attribute("open");
+            }
+        }
+    });
+    on_id(&id("filter"), "keydown", |event| {
+        if event
+            .dyn_ref::<web_sys::KeyboardEvent>()
+            .map(|e| e.key() == "Escape")
+            .unwrap_or(false)
+        {
+            remove_attr(&id("filter"), "open");
+            if let Some(summary) = query("#rm-filter summary") {
+                let _ = call(&summary, "focus", &[]);
+            }
+        }
+    });
     click(&id("revoke"), || {
         let mut key = false;
         with(|s| key = s.access.as_ref().map(|a| a.key).unwrap_or(false));
@@ -814,17 +1502,32 @@ pub fn init() {
         on(document().as_ref(), name, |_| {
             translate();
             with(|s| {
+                show_detail(s);
                 if let Some(fleet) = s.fleet.clone() {
+                    let updated = text_of(&id("updated"));
                     render(s, fleet);
+                    if s.access.is_none() {
+                        out("updated", &updated);
+                    }
                 }
                 if s.series.is_some() {
                     history_stats(s);
                     draw(s);
+                } else {
+                    render_table(s);
                 }
             });
         });
     }
     on(window().as_ref(), "resize", |_| with(draw));
+    // Canvas text uses Inter once the font is ready.
+    let fonts = property(&document(), "fonts");
+    if let Ok(ready) = property(&fonts, "ready").dyn_into::<js_sys::Promise>() {
+        run(async move {
+            let _ = JsFuture::from(ready).await;
+            with(draw);
+        });
+    }
     for name in ["pointermove", "pointerdown"] {
         on_id(&id("chart"), name, |event| {
             let Some(mouse) = event.dyn_ref::<web_sys::MouseEvent>() else {
@@ -935,4 +1638,9 @@ pub fn init() {
             value: saved,
         });
     }
+}
+fn text_of(target: &str) -> String {
+    get(target)
+        .and_then(|e| e.text_content())
+        .unwrap_or_default()
 }

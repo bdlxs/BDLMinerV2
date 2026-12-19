@@ -9,3 +9,7 @@ https://github.com/google/fonts/tree/main/ofl/ibmplexmono. The web fonts are
 served locally; visitors do not make requests to a font provider.
 
 The existing DM Sans font and its license are retained for earlier styles.
+
+Inter 4.001 (variable weight 100–900, Latin subset) is used by the My miners
+workspace (`remote.css`). It is distributed under the SIL Open Font License 1.1;
+the notice and license are in `OFL-Inter.txt`. Source: https://github.com/rsms/inter
