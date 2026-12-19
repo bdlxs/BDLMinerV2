@@ -74,12 +74,30 @@ body[data-page] #rm-logout[hidden]{display:none}
 body[data-page] #main,body[data-page] #site-shell>footer{margin-left:var(--ws-side)}
 body[data-page] #main{min-height:100vh}
 
-@media (min-width:1051px){body[data-page] #site-links{display:flex!important}}
+/* "New version": a closable notice over the content, so pages never shift. */
+body[data-page] .release-banner{position:fixed;left:calc(var(--ws-side) + 16px);bottom:16px;z-index:25;max-width:min(640px,calc(100vw - var(--ws-side) - 32px));justify-content:flex-start;padding:12px 48px 12px 18px;text-align:left;box-shadow:var(--shadow)}
+body[data-page] .chat-label{display:none}
+body[data-page] .chat{z-index:32}
+body[data-page] .release-banner-close::before,body[data-page] .release-banner-close::after{background:#fff}
+
+@media (min-width:1051px){
+ body[data-page] #site-links{display:flex!important}
+ /* The chat opens from the foot of the sidebar instead of floating over the pages. */
+ body[data-page] #site-shell>nav.ws-side{padding-bottom:70px}
+ body[data-page] .chat-bubble{left:10px;right:auto;bottom:16px;z-index:31;justify-content:start;display:flex;align-items:center;gap:24px;width:calc(var(--ws-side) - 21px);height:46px;padding:0 20px;background:none;border:0;border-top:1px solid var(--border);color:var(--fg);font:16px/1.35 var(--font);letter-spacing:-.4px}
+ body[data-page] .chat-bubble:hover{background:var(--ws-active);color:var(--ws-hover)}
+ body[data-page] .chat-bubble svg{width:23px;height:23px;flex:none}
+ body[data-page] .chat-bubble .chat-label{display:inline;white-space:nowrap}
+ body[data-page] .chat-bubble .badge{left:34px;right:auto;top:4px}
+ body[data-page] .chat{left:calc(var(--ws-side) + 10px);right:auto;bottom:16px}
+}
 @media (max-width:1350px){
  :root,:root[data-theme]{--ws-side:180px}
  body[data-page] .ws-links>a,body[data-page] .ws-more>summary,body[data-page] #rm-logout{gap:12px;padding:0 10px}
  body[data-page] .ws-brand{padding-left:4px;font-size:21px}
  body[data-page] .ws-more-menu{margin-left:35px}
+ body[data-page] .chat-bubble{gap:12px;padding:0 10px}
+ body[data-page] .chat-bubble .badge{left:24px}
 }
 /* Narrow screens: a 68 px bar with the logo and the menu; the routes open in a drawer. */
 @media (max-width:1050px){
@@ -92,6 +110,7 @@ body[data-page] #main{min-height:100vh}
  body[data-page] #site-links.open{display:flex}
  body[data-page] .ws-side-foot{margin-top:12px}
  body[data-page] #main,body[data-page] #site-shell>footer{margin-left:0}
+ body[data-page] .release-banner{left:12px;right:72px;bottom:12px;max-width:none}
  /* My miners keeps its own 68 px title bar: the menu sits at its left edge. */
  body[data-page="remote"] #site-shell>nav.ws-side{position:absolute;height:auto;padding:0 0 0 6px;border:0;background:none;transform:none!important}
  body[data-page="remote"] .ws-brand{display:none}
