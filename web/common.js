@@ -31,10 +31,11 @@ const FR={'Dashboard':'Tableau de bord','Settings':'Réglages','Log':'Journal','
 'Display':'Affichage','Notifications':'Notifications','Safety':'Sécurité','Network':'Réseau'};
 // Settings labels by key.
 Object.assign(FR,{
- 'Cryptocurrency':'Cryptomonnaie',
+ 'Cryptocurrency':'Cryptomonnaie','Mining algorithm':'Algorithme de minage','Detected coin':'Crypto détectée','Algorithm and coin guide':'Guide des algorithmes et des cryptos',
+ 'SHA-256d for Bitcoin and the other SHA-256d coins, Scrypt for Litecoin and Dogecoin (boards without an ASIC, software only: a few hundred H/s). The coin is detected from the payout address; the pool decides the chain. Scrypt uses Stratum V1.':'SHA-256d pour Bitcoin et les autres cryptos SHA-256d, Scrypt pour Litecoin et Dogecoin (cartes sans ASIC, en logiciel : quelques centaines de H/s). La crypto est détectée depuis l\'adresse de paiement ; le pool décide de la chaîne. Scrypt utilise Stratum V1.',
  'BTC / BCH setup guide':'Guide de configuration BTC / BCH',
  'Payout address or pool account':'Adresse de paiement ou compte de pool',
- "Use the selected coin's address or the account name required by your pool. A worker name can follow: address.worker":"Utilise une adresse de la monnaie choisie ou le compte demandé par la pool. Tu peux ajouter un worker : adresse.worker",
+ "Your payout address (the coin is detected from it) or the account name required by your pool. A worker name can follow: address.worker":"Ton adresse de paiement (la crypto en est déduite) ou le compte demandé par la pool. Tu peux ajouter un worker : adresse.worker",
  'SHA-256d only. Choose main and backup pools for the same coin and use its payout address or pool account. The pool determines which chain is mined. BCH uses Stratum V1; Bitcoin market data is unavailable for BCH.':'SHA-256d uniquement. Choisis des pools principale et de secours pour la même monnaie, avec son adresse de paiement ou son compte de pool. La pool détermine la chaîne minée. BCH utilise Stratum V1 ; les données du marché Bitcoin sont indisponibles en BCH.',
  'Bitcoin market data is unavailable for this coin.':'Les données du marché Bitcoin sont indisponibles pour cette monnaie.',
  'Check the selected coin and the pool account requirements.':'Vérifie la monnaie choisie et le compte demandé par la pool.',

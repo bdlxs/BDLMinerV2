@@ -25,7 +25,7 @@ function sync(){
  if($('notify-test'))$('notify-test').disabled=off||notificationPending;
  if($('k_fanpct'))$('k_fanpct').disabled=off||$('k_fanauto')?.value==='true';
  if($('k_ua'))$('k_ua').required=true;
- for(const key of ['proto','proto2'])for(const option of $('k_'+key)?.options||[])option.disabled=!!$('k_coin')&&$('k_coin').value!=='0'&&option.value==='1';
+ for(const key of ['proto','proto2'])for(const option of $('k_'+key)?.options||[])option.disabled=!!$('k_algo')&&$('k_algo').value==='1'&&option.value==='1';
  for(const [protocol,key]of [['proto','sv2key'],['proto2','sv2key2']])if($('k_'+key)){$('k_'+key).disabled=off||$('k_'+protocol)?.value!=='1';$('k_'+key).required=$('k_'+protocol)?.value==='1';$('k_'+key).maxLength=64}
 }
 // Presentation only: titles, hints, units and choices for the settings the
@@ -54,9 +54,9 @@ document.querySelectorAll('[data-icon]').forEach(node=>node.replaceWith(settings
 const SECTIONS={pool:'Main pool',ua:'Identity',pool2:'Backup pool',bright:'Screen',nightfrom:'Night mode',tz:'Clock and price',ntfy:'ntfy',hook:'Webhook',alertpct:'Alerts',maxtemp:'Heat and power',fanauto:'Cooling',rebooth:'Recovery',wifi2:'Fallback WiFi',mqtt:'Home Assistant (MQTT)',peers:'Web pages',update:'Updates',count:'Anonymous statistics'};
 SECTIONS.remote='Private remote monitoring';
 const FIELDS={
- coin:['Cryptocurrency','SHA-256d only. Choose main and backup pools for the same coin and use its payout address or pool account. The pool determines which chain is mined. BCH, BSV, XEC, DGB and PPC use Stratum V1. Peercoin uses proof of work only. DGB requires a SHA-256d port. Bitcoin market data is unavailable for other coins. AUTO — Universal SHA-256d: let the pool decide the chain.'],
+ algo:['Mining algorithm','SHA-256d for Bitcoin and the other SHA-256d coins, Scrypt for Litecoin and Dogecoin (boards without an ASIC, software only: a few hundred H/s). The coin is detected from the payout address; the pool decides the chain. Scrypt uses Stratum V1.'],
  pool:['Pool host','A pasted stratum+tcp:// or stratum2+tcp:// address is split for you.'],port:['Pool port'],
- addr:['Payout address or pool account','Use the selected coin\'s address or the account name required by your pool. A worker name can follow: address.worker'],pass:['Pool password','Usually x.'],xnsub:['Extranonce subscribe','Asks the pool to announce extranonce changes (NiceHash and some pools need it). Off by default: a few pools close the connection on methods they do not know.'],
+ addr:['Payout address or pool account','Your payout address (the coin is detected from it) or the account name required by your pool. A worker name can follow: address.worker'],pass:['Pool password','Usually x.'],xnsub:['Extranonce subscribe','Asks the pool to announce extranonce changes (NiceHash and some pools need it). Off by default: a few pools close the connection on methods they do not know.'],
  diff:['Suggested difficulty','Share difficulty asked of the pool; it may choose another.'],proto:['Protocol'],
  sv2key:['Stratum V2 authority key','Given by the pool for encrypted V2 connections.'],
  ua:['User agent','Choose the identity sent to the pool. BDLMinerV2 follows the installed firmware version.'],
@@ -91,7 +91,7 @@ const CHOICES={proto:[[0,'Stratum V1'],[1,'Stratum V2 (Noise)']],proto2:[[0,'Str
  summary:hours,update:[[0,'Off'],[1,'Check and offer'],[2,'Install automatically']],fiat:['USD','EUR','GBP','CAD','CHF','AUD','JPY'].map(c=>[c,c])};
 const THEMES=['#f7931a','#38d07a','#3b9cf6','#a66bf5','#ec5aa0'];
 Object.assign(FIELDS,{remote:['Enable remote monitoring','Optional. Every five minutes, sends this miner’s readings under its payout address. Open the remote dashboard and enter the same address: nothing to copy. Anyone who knows the address can see them, as on a pool page.'],remotekey:['Private access key (optional)','Leave empty to use the payout address. A key created before BDLMiner 2.5.4 keeps your readings in a secret space instead; use the same key on every miner.'],rname:['Miner name','The name shown in your remote dashboard. Empty uses the board model. Up to 48 bytes.']});
-CHOICES.coin=[[0,'Bitcoin (BTC)'],[1,'Bitcoin Cash (BCH)'],[2,'Bitcoin SV (BSV)'],[3,'eCash (XEC)'],[4,'DigiByte · SHA-256d (DGB)'],[5,'Peercoin (PPC) · PoW'],[6,'AUTO — Universal SHA-256d'],[7,'Litecoin Cash (LCC)']];
+CHOICES.algo=[[0,'SHA-256d'],[1,'Scrypt']];
 Object.assign(FIELDS,{channel:['Update channel','Beta versions receive the same signature checks and rollback protection.'],
  customscreen:['Custom mining screen','Choose the four metrics and their order on the mining screen.'],
  screen0:['First screen metric'],screen1:['Second screen metric'],screen2:['Third screen metric'],screen3:['Fourth screen metric'],pages:['Enabled screens','The mining screen remains available.']});
@@ -102,7 +102,8 @@ function render(data){
  const agents=data.capabilities?.user_agents;
  if(!Array.isArray(agents)||agents.length!==2||agents[0]!=='NerdMinerV2'||!/^BDLMinerV2\//.test(agents[1]))throw Error(t('Invalid response from the miner.'));
  CHOICES.ua=agents.map(value=>[value,value]);
- data={...data,schema:data.schema.filter(([key])=>key!=='uaauto')};
+ // The coin follows the payout address: kept in backups, never shown or posted.
+ data={...data,schema:data.schema.filter(([key])=>key!=='uaauto'&&key!=='coin')};
  const f=$('f');f.replaceChildren();$('settings-nav').replaceChildren();const groups=new Map();let section=null;
  for(const[k,type,group,label,limits]of data.schema){
   let fs=groups.get(group);
@@ -141,10 +142,13 @@ function render(data){
   if(k==='pool'||k==='pool2')i.addEventListener('change',()=>poolURLChanged(k));
   // The voltage that goes with a profile (bm1370::recommendedMv): raised, never lowered.
   if(k==='asicmhz')i.addEventListener('change',()=>{const mv=$('k_asicmv'),need=recommendedMv(Number(i.value));if(mv&&Number(mv.value)<need){mv.value=String(need);dirtyState();sync()}});
-  if(k==='coin')i.addEventListener('change',()=>{
-   if(i.value!=='0')for(const key of ['proto','proto2'])if($('k_'+key))$('k_'+key).value='0';
+  if(k==='algo'){
+   // Scrypt is software only: a SHA-256 ASIC cannot run it.
+   for(const option of i.options)option.disabled=option.value==='1'&&data.capabilities?.scrypt===false;
+   i.addEventListener('change',()=>{
+   if(i.value==='1')for(const key of ['proto','proto2'])if($('k_'+key))$('k_'+key).value='0';
    dirtyState();sync();
-  });
+  })}
   const row=document.createElement('div');row.className='field'+(type==='bool'?' boolean':'');row.dataset.key=k;
   const text=document.createElement('div');text.className='field-text';text.appendChild(l);
   if(hint){const p=document.createElement('p');p.className='field-hint';p.id='h_'+k;p.textContent=t(hint);text.appendChild(p);i.setAttribute('aria-describedby',p.id)}
@@ -157,8 +161,9 @@ function render(data){
   if(k==='theme'){const swatch=document.createElement('span');swatch.className='swatch';swatch.setAttribute('aria-hidden','true');const paint=()=>swatch.style.background=THEMES[Number(i.value)]||THEMES[0];i.addEventListener('change',paint);paint();control.prepend(swatch)}
   if(type==='secret'){const show=document.createElement('button');show.type='button';show.className='secondary secret-toggle';show.textContent=t('Show');show.setAttribute('aria-label',t('Show')+' '+l.textContent);show.onclick=()=>{const visible=i.type==='password';i.type=visible?'text':'password';show.textContent=t(visible?'Hide':'Show');show.setAttribute('aria-label',t(visible?'Hide':'Show')+' '+l.textContent)};control.appendChild(show)}
   if(k==='pool')row.appendChild(help(t('Choose the user agent below. Each pool has its own protocol and authority key.')));
-  if(k==='coin'){
-   const guide=document.createElement('a');guide.href='https://commons.fjord.host/chauvecrane2/BDLMinerV2/src/branch/main/docs/mining-coins.md';guide.target='_blank';guide.rel='noopener noreferrer';guide.textContent=t('SHA-256d coin setup guide');
+  if(k==='addr'&&data.detected_coin?.name)row.appendChild(help(t('Detected coin')+COLON+data.detected_coin.name));
+  if(k==='algo'){
+   const guide=document.createElement('a');guide.href='https://commons.fjord.host/chauvecrane2/BDLMinerV2/src/branch/main/docs/mining-coins.md';guide.target='_blank';guide.rel='noopener noreferrer';guide.textContent=t('Algorithm and coin guide');
    const note=help('');note.appendChild(guide);row.appendChild(note);
   }
   if(k==='proto'||k==='proto2')row.appendChild(help(t('Stratum V2 needs the pool\'s V2 port and authority key. It does not change share difficulty.')));

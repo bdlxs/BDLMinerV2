@@ -51,6 +51,29 @@ bool parseBase58(const std::string &s, Info &info, unsigned selectedCoin = coin:
             default: return false;
         }
     }
+    if (selectedCoin == coin::LTC) {
+        switch (num[0]) {
+            case 48: info = Info(Type::P2PKH, Network::Main); return true;
+            case 50: case 5: info = Info(Type::P2SH, Network::Main); return true;
+            case 111: info = Info(Type::P2PKH, Network::Test); return true;
+            case 58: case 196: info = Info(Type::P2SH, Network::Test); return true;
+            default: return false;
+        }
+    }
+    if (selectedCoin == coin::DOGE) {
+        switch (num[0]) {
+            case 30: info = Info(Type::P2PKH, Network::Main); return true;
+            case 22: info = Info(Type::P2SH, Network::Main); return true;
+            case 113: info = Info(Type::P2PKH, Network::Test); return true;
+            case 196: info = Info(Type::P2SH, Network::Test); return true;
+            default: return false;
+        }
+    }
+    // Litecoin Cash: its own versions, and Bitcoin's as accepted before.
+    if (selectedCoin == coin::LCC && (num[0] == 28 || num[0] == 50)) {
+        info = Info(num[0] == 28 ? Type::P2PKH : Type::P2SH, Network::Main);
+        return true;
+    }
     if (selectedCoin == coin::PPC) {
         switch (num[0]) {
             case 55: info = Info(Type::P2PKH, Network::Main); return true;
@@ -97,11 +120,21 @@ bool parseSegwit(const std::string &addr, Info &info, unsigned selectedCoin = co
     size_t sep = s.rfind('1');
     if (sep == std::string::npos || sep == 0 || sep + 8 > s.size()) return false;
     std::string hrp = s.substr(0, sep);
-    const bool dgb = selectedCoin == coin::DGB;
     const bool ppc = selectedCoin == coin::PPC;
-    Network net = hrp == (dgb ? "dgb" : ppc ? "pc" : "bc") ? Network::Main :
-                  (hrp == (dgb ? "dgbt" : ppc ? "tpc" : "tb") || (ppc && hrp == "tb")) ? Network::Test :
-                  hrp == (dgb ? "dgbrt" : ppc ? "pcrt" : "bcrt") ? Network::Regtest : Network::Unknown;
+    const char *const *hrps;  // main, test, regtest
+    static const char *const kBtc[] = {"bc", "tb", "bcrt"}, *const kDgb[] = {"dgb", "dgbt", "dgbrt"},
+                             *const kPpc[] = {"pc", "tpc", "pcrt"}, *const kLtc[] = {"ltc", "tltc", "rltc"},
+                             *const kLcc[] = {"lcc", "lcct", "lccrt"};
+    switch (selectedCoin) {
+        case coin::DGB: hrps = kDgb; break;
+        case coin::PPC: hrps = kPpc; break;
+        case coin::LTC: hrps = kLtc; break;
+        case coin::LCC: hrps = kLcc; break;
+        default: hrps = kBtc;
+    }
+    Network net = hrp == hrps[0] ? Network::Main :
+                  (hrp == hrps[1] || (ppc && hrp == "tb")) ? Network::Test :
+                  hrp == hrps[2] ? Network::Regtest : Network::Unknown;
     if (net == Network::Unknown) return false;
 
     std::vector<uint8_t> data;
@@ -343,7 +376,8 @@ Info parse(const std::string &user, unsigned selectedCoin) {
     Info info;
     if (!coin::valid(selectedCoin)) return info;
     if (coin::cashPrefix(selectedCoin) && parseCashAddr(addr, info, selectedCoin)) return info;
-    bool segwit = selectedCoin == coin::BTC || selectedCoin == coin::DGB || selectedCoin == coin::PPC;
+    bool segwit = selectedCoin == coin::BTC || selectedCoin == coin::DGB || selectedCoin == coin::PPC ||
+                  selectedCoin == coin::LTC || selectedCoin == coin::LCC;
     if (!(segwit && parseSegwit(addr, info, selectedCoin)) && !parseBase58(addr, info, selectedCoin)) info = Info();
     return info;
 }

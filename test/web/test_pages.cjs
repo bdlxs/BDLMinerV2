@@ -57,8 +57,11 @@ async function fixture(options={}){
     Object.assign(state.settings.values,{remote:false,remotekey:'',rname:''});state.settings.live=[...(state.settings.live||[]),'remote'];
   }
   if(options.coins){
-    state.settings.schema.unshift(['coin','number','Pool','Cryptocurrency',{min:0,max:5}]);
-    state.settings.values.coin=0;
+    // "coin" is still in the firmware's schema (backups, rollback) but never shown or posted.
+    state.settings.schema.unshift(['algo','number','Pool','Mining algorithm',{min:0,max:1}],['coin','number','Pool','Cryptocurrency',{min:0,max:9}]);
+    Object.assign(state.settings.values,{algo:0,coin:0});
+    state.settings.capabilities={...state.settings.capabilities,scrypt:options.coins!=='asic'};
+    state.settings.detected_coin={ticker:'BTC',name:'Bitcoin'};
   }
   if(options.v2){
     for(const key of ['channel','screen0','screen1','screen2','screen3','pages'])state.settings.schema.push([key,'number',key==='channel'?'Network':'Display',key,{min:0,max:255}]);
@@ -1213,40 +1216,34 @@ check('V2 Gamma exposes three native pages and discards unsaved page/metric chan
  assert.match(await f.page.locator('[data-key=channel]').textContent(),/Canal/);
 }));
 
-check('coin selection keeps payout and pool settings while choosing BCH Stratum V1',()=>run({coins:true},async f=>{
+check('settings choose an algorithm instead of a coin',()=>run({coins:true},async f=>{
  await loaded(f);
- assert.equal(await f.page.locator('#k_coin').inputValue(),'0');
- await f.page.selectOption('#k_proto','1');
- await f.page.selectOption('#k_coin','1');
- assert.equal(await f.page.locator('#k_proto').inputValue(),'0');
- assert.equal(await f.page.locator('#k_proto2').inputValue(),'0');
+ assert.equal(await f.page.locator('#k_coin').count(),0);
+ assert.equal(await f.page.locator('#k_algo option').count(),2);assert.equal(await f.page.locator('#k_algo').inputValue(),'0');
+ assert.match(await f.page.locator('[data-key=addr]').innerText(),/Detected coin: Bitcoin/);
+ await f.page.selectOption('#k_proto','1');await f.page.selectOption('#k_algo','1');
+ assert.equal(await f.page.locator('#k_proto').inputValue(),'0');assert.equal(await f.page.locator('#k_proto2').inputValue(),'0');
  assert.equal(await f.page.locator('#k_proto option[value="1"]').isDisabled(),true);
- assert.equal(await f.page.locator('#k_pool').inputValue(),'pool.example');
- assert.equal(await f.page.locator('#k_addr').inputValue(),'address.worker');
- await f.page.fill('#k_pool','bch.example.org');await f.page.fill('#k_addr','bitcoincash:qpm2qsznhks23z7629mms6s4cwef74vcwvy22gdx6a.worker');
- await f.page.click('#save');await f.page.waitForFunction(()=>document.getElementById('save').disabled);
- await f.page.waitForTimeout(100);
- const body=JSON.parse(f.state.posts[0].body);assert.equal(body.coin,1);assert.equal(body.proto,0);assert.equal(body.pool,'bch.example.org');
+ await f.page.fill('#k_pool','ltc.pool.example');await f.page.fill('#k_addr','ltc1qw508d6qejxtdg4y5r3zarvary0c5xw7kgmn4n9.rig');
+ await f.page.click('#save');await f.page.waitForFunction(()=>document.getElementById('save').disabled);await f.page.waitForTimeout(100);
+ const body=JSON.parse(f.state.posts[0].body);assert.equal(body.algo,1);assert.equal(body.proto,0);assert.equal('coin' in body,false);
+}));
+check('settings keep Scrypt unavailable on an ASIC board',()=>run({coins:'asic'},async f=>{
+ await loaded(f);assert.equal(await f.page.locator('#k_algo option[value="1"]').isDisabled(),true);
+ assert.equal(await f.page.locator('#k_algo option[value="0"]').isDisabled(),false);
 }));
 check('BCH dashboard names the coin and hides Bitcoin market data',()=>run({stats:{coin:'BCH',coin_name:'Bitcoin Cash',market:{updated_s:60,price:78000,currency:'USD',fees:[3,1,1],hashrate:1e21,mempool_tx:10,retarget:{change:1,blocks:10,progress:50}}}},async f=>{
  await f.page.goto(f.url+'/');await f.page.waitForSelector('.t');
  const tiles=await f.page.locator('body').innerText();
  assert.match(tiles,/Bitcoin Cash/);assert.match(tiles,/BCH/);assert.doesNotMatch(tiles,/BTC price|Fees sat\/vB|Next retarget/);
 }));
-check('coin selection and compatibility guidance are translated into French',()=>run({coins:true,language:'fr'},async f=>{
- await loaded(f);assert.match(await f.page.locator('[data-key=coin]').innerText(),/Cryptomonnaie/);
- assert.match(await f.page.locator('[data-key=coin]').innerText(),/La pool détermine/);
+check('algorithm selection and the detected coin are translated into French',()=>run({coins:true,language:'fr'},async f=>{
+ await loaded(f);assert.match(await f.page.locator('[data-key=algo]').innerText(),/Algorithme/);
+ assert.match(await f.page.locator('[data-key=algo]').innerText(),/La crypto est détectée/);
+ assert.match(await f.page.locator('[data-key=addr]').innerText(),/Crypto détectée\s:\sBitcoin/);
 }));
 
 for(const [id,ticker,name,address]of [[2,'BSV','Bitcoin SV','1BpEi6DfDAUFd7GtittLSdBeYJvcoaVggu'],[3,'XEC','eCash','ecash:qpm2qsznhks23z7629mms6s4cwef74vcwva87rkuu2'],[4,'DGB','DigiByte','DSC6tGC2NvN6AHio2p8pU4seTbPKDi7KZb'],[5,'PPC','Peercoin','PGWPnLCWjUMNfGSSu9zpLLnrbBfoXrkhmB']]){
- check('new SHA-256d coin '+ticker+' can be saved with V1 and its payout identity',()=>run({coins:true},async f=>{
-  await loaded(f);await f.page.selectOption('#k_proto','1');await f.page.selectOption('#k_coin',String(id));
-  assert.equal(await f.page.locator('#k_coin option').count(),8);
-  assert.equal(await f.page.locator('#k_proto').inputValue(),'0');assert.equal(await f.page.locator('#k_proto option[value="1"]').isDisabled(),true);
-  await f.page.fill('#k_pool',ticker.toLowerCase()+'.pool.example');await f.page.fill('#k_addr',address);
-  await f.page.click('#save');await f.page.waitForFunction(()=>document.querySelector('#msg').textContent.includes('restarting'));
-  const saved=JSON.parse(f.state.posts[0].body);assert.equal(saved.coin,id);assert.equal(saved.proto,0);assert.equal(saved.addr,address);
- }));
  check('new SHA-256d coin '+ticker+' shows its own name without Bitcoin market data',()=>run({stats:{coin:ticker,coin_name:name}},async f=>{
   await f.page.goto(f.url);await f.page.waitForSelector('#pool-grid .t');
   assert.match(await f.page.locator('#pool-grid').innerText(),new RegExp(ticker));assert.match(await f.page.locator('#pool-grid').innerText(),new RegExp(name));

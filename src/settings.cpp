@@ -1,4 +1,5 @@
 #include "settings.h"
+#include "core/coin_detect.h"
 #include "core/remote_data.h"
 
 #include <Preferences.h>
@@ -30,6 +31,7 @@ static const char *kNamespace = "bdlminer";
 #define N(key, field, group, label) {key, SettingType::Number, &settings.field, 8 * sizeof(settings.field), group, label}
 
 const SettingInfo kSettings[] = {
+    N("algo", miningAlgo, "Pool", "Mining algorithm"),
     N("coin", miningCoin, "Pool", "Cryptocurrency"),
     S("pool", Text, poolHost, "Pool", "Pool host"),
     N("port", poolPort, "Pool", "Pool port"),
@@ -146,7 +148,10 @@ static void poolURL(String &host, uint8_t &protocol, String &authority) {
 void settingsSanitize(Settings &settings) {
     if (!remote_data::canReport(settings.remoteKey.c_str(), settings.btcAddress.c_str())) settings.remoteEnabled = false;
     if (settings.remoteName.length() > 48) settings.remoteName.remove(48);
-    if (!coin::valid(settings.miningCoin)) settings.miningCoin = coin::BTC;
+    if (settings.miningAlgo > coin::SCRYPT) settings.miningAlgo = coin::SHA256D;
+#ifdef BOARD_ASIC
+    settings.miningAlgo = coin::SHA256D;  // SHA-256 ASIC, whatever the setup portal or a backup says
+#endif
     for (size_t i = 0; i < kSettingCount; i++)
         if (kSettings[i].type == SettingType::Text) ((String *)settingValue(kSettings[i], settings))->trim();
     poolURL(settings.poolHost, settings.poolProtocol, settings.poolAuthority);
@@ -163,6 +168,8 @@ void settingsSanitize(Settings &settings) {
     if (settings.backupProtocol > 1) settings.backupProtocol = 0;
     if (settings.timezone.isEmpty()) settings.timezone = DEFAULT_TIMEZONE;
     if (settings.ntfyServer.isEmpty()) settings.ntfyServer = DEFAULT_NTFY_SERVER;
+    // The coin follows the address and pool once they are normalized.
+    settings.miningCoin = coin::detect(settings.btcAddress.c_str(), settings.poolHost.c_str(), settings.miningAlgo);
     settings.currency = normalizeCurrency(settings.currency);
     if (settings.brightness > 100) settings.brightness = 100;
     settings.rotation &= 3;
@@ -435,8 +442,8 @@ void wifiSetup(bool forcePortal, void (*onPortal)()) {
         if (wm.server && wm.server->hasArg("ua")) portalAgent = wm.server->arg("ua");
     });
 
-    char selectedCoin[2] = {char('0' + settings.miningCoin), 0};
-    WiFiManagerParameter pCoin("coin", "SHA-256d: 0 BTC, 1 BCH, 2 BSV, 3 XEC, 4 DGB, 5 PPC (PoW). Use matching pools/address; other coins require Stratum V1. DGB: SHA-256d port only.", selectedCoin, 1, "type='number' min='0' max='5'");
+    char selectedAlgo[2] = {char('0' + settings.miningAlgo), 0};
+    WiFiManagerParameter pAlgo("algo", "Algorithm: 0 SHA-256d, 1 Scrypt (boards without an ASIC). The coin is detected from the payout address.", selectedAlgo, 1, "type='number' min='0' max='1'");
     WiFiManagerParameter pHost("pool", "Pool host", settings.poolHost.c_str(), 80);
     WiFiManagerParameter pPort("port", "Pool port", port, 6, "type='number' min='1' max='65535'");
     WiFiManagerParameter pHost2("pool2", "Backup pool host (optional, e.g. solo.ckpool.org)",
@@ -467,7 +474,7 @@ void wifiSetup(bool forcePortal, void (*onPortal)()) {
                               "Web password, optional: only to protect the dashboard's settings and firmware "
                               "update on a shared network. Leave empty to keep the current setting",
                               "", 40, "type='password'");
-    wm.addParameter(&pCoin);
+    wm.addParameter(&pAlgo);
     wm.addParameter(&pHost);
     wm.addParameter(&pPort);
     wm.addParameter(&pProto);
@@ -512,7 +519,7 @@ void wifiSetup(bool forcePortal, void (*onPortal)()) {
     }
 
     if (shouldSave) {
-        settings.miningCoin = atoi(pCoin.getValue());
+        settings.miningAlgo = atoi(pAlgo.getValue()) == 1 ? coin::SCRYPT : coin::SHA256D;
         settings.poolHost = pHost.getValue();
         settings.poolPort = atoi(pPort.getValue());
         settings.backupHost = pHost2.getValue();

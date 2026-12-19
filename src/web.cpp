@@ -330,7 +330,7 @@ void buildStats(JsonDocument &j, bool history, bool owner = true) {
     j["address"] = owner ? settings.btcAddress : String();
     j["coin"] = coin::ticker(settings.miningCoin);
     j["coin_name"] = coin::name(settings.miningCoin);
-    j["algorithm"] = "SHA-256d";
+    j["algorithm"] = settings.miningAlgo == coin::SCRYPT ? "Scrypt" : "SHA-256d";
     {
         char extranonce1[65];
         int extranonce2Size = 0;
@@ -735,6 +735,13 @@ void handleGetSettings() {
     static const char *kTypes[] = {"text", "secret", "number", "decimal", "bool"};
     JsonDocument j;
     j["capabilities"]["ota"] = esp_ota_get_next_update_partition(nullptr) != nullptr;
+#ifdef BOARD_ASIC
+    j["capabilities"]["scrypt"] = false;  // SHA-256 ASIC
+#else
+    j["capabilities"]["scrypt"] = true;
+#endif
+    j["detected_coin"]["ticker"] = coin::ticker(settings.miningCoin);
+    j["detected_coin"]["name"] = coin::name(settings.miningCoin);
     j["capabilities"]["firmware_env"] = FW_ENV;
 #ifdef BOARD_GAMMA601
     j["capabilities"]["display_pages"]=3;

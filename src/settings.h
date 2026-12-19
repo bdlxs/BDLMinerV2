@@ -44,7 +44,8 @@ constexpr uint8_t kChipSensorMaxTemp = 75, kOldMaxTempDefault = 65;
 
 struct Settings {
     // Pool
-    uint8_t miningCoin = coin::BTC; // absent from older records: retain Bitcoin
+    uint8_t miningCoin = coin::BTC; // detected from the address (coin::detect); stored as coin::legacyId
+    uint8_t miningAlgo = coin::SHA256D; // the user's choice: 0 SHA-256d, 1 Scrypt
     String poolHost = DEFAULT_POOL_HOST;
     uint16_t poolPort = DEFAULT_POOL_PORT;
     String backupHost;  // used when the main pool keeps failing, empty = none

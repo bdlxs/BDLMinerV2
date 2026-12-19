@@ -287,7 +287,7 @@ function show(j){refreshJob(j);
    tile(t('Fees sat/vB'),m.fees.join(' / '),t('fast / 30 min / 1 h')),
    tile(t('Network hashrate'),si(m.hashrate,'H/s'),m.mempool_tx.toLocaleString(LOCALE)+' '+t('tx in mempool')),
    tile(t('Next retarget'),(m.retarget.change>=0?'+':'')+fix(m.retarget.change,2)+' %',t('in')+' '+m.retarget.blocks+' '+t('blocks')+' ('+fix(m.retarget.progress,0)+' % '+t('done')+')'))}
-  T.push(tile(t('Cryptocurrency'),j.coin||'BTC',(j.coin_name||'Bitcoin')+' · SHA-256d'+((j.coin||'BTC')!=='BTC'?'\n'+t('Bitcoin market data is unavailable for this coin.'):'')),
+  T.push(tile(t('Cryptocurrency'),j.coin||'BTC',(j.coin_name||'Bitcoin')+' · '+(j.algorithm||'SHA-256d')+((j.coin||'BTC')!=='BTC'?'\n'+t('Bitcoin market data is unavailable for this coin.'):'')),
    tile(t(j.pool.backup?'Pool (backup)':'Pool'),j.pool.host+':'+j.pool.port,t(j.pool.status)+(j.pool.user_agent?'\n'+(j.pool.protocol||'Stratum V1')+' · '+j.pool.user_agent:'')+poolUptime(j.pool)),
    ...(j.extranonce1!=null?[tile(t('Extranonce'),j.extranonce1||'—','extranonce2 '+j.extranonce2_size+' '+t('bytes'))]:[]),
    tile(t('Payout address or pool account'),j.address,j.address_type==='invalid'?t('Check the selected coin and the pool account requirements.'):j.address_type),

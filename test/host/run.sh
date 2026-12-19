@@ -18,6 +18,8 @@ g++ -std=c++17 -O2 -Wall -Isrc -I"$JSON" test/host/test_core.cpp src/core/bm1397
 python3 test/host/test_sha256_oracle.py
 g++ -std=c++17 -O1 -g -Wall -fsanitize=address,undefined -fno-sanitize-recover=undefined -Isrc -I"$JSON" test/host/test_coinbase.cpp $CORE -o .pio/host/test_coinbase
 .pio/host/test_coinbase
+g++ -std=c++17 -O1 -g -Wall -fsanitize=address,undefined -fno-sanitize-recover=undefined -Isrc -I"$JSON" test/host/test_coin_detect.cpp $CORE -o .pio/host/test_coin_detect
+.pio/host/test_coin_detect
 g++ -std=c++17 -O2 -Wall -Isrc test/host/test_v2_core.cpp -o .pio/host/test_v2_core
 .pio/host/test_v2_core
 g++ -std=c++17 -O2 -Wall -Isrc -I"$JSON" test/host/test_bm1370.cpp src/core/bm1370.cpp $CORE -o .pio/host/test_bm1370
@@ -76,7 +78,7 @@ g++ -std=c++17 -O2 -Wall -pthread -Isrc test/host/test_mining_safety.cpp -o .pio
 g++ -std=c++17 -O2 -Wall -Isrc test/host/test_fan_control.cpp -o .pio/host/test_fan_control
 .pio/host/test_fan_control
 g++ -std=c++17 -O2 -Wall -Itest/host/stubs/miner -Isrc -I"$JSON" \
-    test/host/test_settings_apply.cpp src/core/sv2_key.cpp src/core/work.cpp src/core/sha256.cpp -o .pio/host/test_settings_apply
+    test/host/test_settings_apply.cpp src/core/sv2_key.cpp src/core/work.cpp src/core/sha256.cpp src/core/address.cpp -o .pio/host/test_settings_apply
 .pio/host/test_settings_apply
 g++ -std=c++17 -O2 -Wall -Itest/host/stubs/miner -Isrc -I"$JSON" test/host/test_settings_store.cpp -o .pio/host/test_settings_store
 .pio/host/test_settings_store
@@ -88,7 +90,7 @@ python3 test/host/test_ghupdate.py
 python3 test/host/test_update_redirects.py
 
 # Gamma-only schema: frequency bounds, staged values and old-record migration.
-g++ -std=c++17 -O2 -Wall -DBOARD_GAMMA601 -DBOARD_ASIC -Itest/host/stubs/miner -Isrc -I"$JSON" test/host/test_settings_apply.cpp src/core/sv2_key.cpp src/core/work.cpp src/core/sha256.cpp -o .pio/host/test_gamma_settings_apply
+g++ -std=c++17 -O2 -Wall -DBOARD_GAMMA601 -DBOARD_ASIC -Itest/host/stubs/miner -Isrc -I"$JSON" test/host/test_settings_apply.cpp src/core/sv2_key.cpp src/core/work.cpp src/core/sha256.cpp src/core/address.cpp -o .pio/host/test_gamma_settings_apply
 .pio/host/test_gamma_settings_apply
 g++ -std=c++17 -O2 -Wall -DBOARD_GAMMA601 -DBOARD_ASIC -Itest/host/stubs/miner -Isrc -I"$JSON" test/host/test_settings_store.cpp -o .pio/host/test_gamma_settings_store
 .pio/host/test_gamma_settings_store

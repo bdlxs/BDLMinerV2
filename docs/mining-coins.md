@@ -1,7 +1,21 @@
-# Choose a SHA-256d cryptocurrency
+# Choose the mining algorithm (the coin follows the payout address)
 
-BDLMiner 2.4.0 offers six pool profiles, including Peercoin proof of work. Existing BTC/BCH IDs and settings are
-preserved; older records without a coin field default to BTC.
+Since 2.7.0 you choose the **algorithm**, not the coin: **SHA-256d** (Bitcoin and the coins below) or
+**Scrypt** (Litecoin, Dogecoin; boards without an ASIC only, mined in software at a few hundred H/s).
+The firmware detects the coin from the **payout address**, and from the pool when it serves a single
+chain (for example `bsv.solopool.org` for a legacy `1…` address). A pool account name means "the pool
+decides the chain" (AUTO under SHA-256d, Litecoin under Scrypt). Bitcoin-only features (price, halving,
+pool statistics) stay on when the detected coin is Bitcoin.
+
+Settings saved by 2.7.0 stay readable by 2.6.x: a Litecoin or Dogecoin configuration is stored as AUTO
+for older firmware.
+
+| Detected coin | Algorithm | Recognized payout address formats |
+| --- | --- | --- |
+| Litecoin (LTC) | Scrypt, Stratum V1 | `ltc1` Bech32, Base58Check `L…`/`M…`/`3…` |
+| Dogecoin (DOGE) | Scrypt, Stratum V1 | Base58Check `D…`/`A…`/`9…` |
+
+SHA-256d coins:
 
 | Profile | Protocols | Recognized payout address formats |
 | --- | --- | --- |
@@ -19,10 +33,10 @@ preserved; older records without a coin field default to BTC.
 Account-based pools remain supported. The payout/username field is not required
 to be a wallet address when the pool asks for an account name.
 
-1. Open local **Settings → Pool → Cryptocurrency** and choose the profile.
-   The first-setup portal uses IDs `0` BTC, `1` BCH, `2` BSV, `3` XEC, `4` DGB and `5` PPC.
-2. Enter that coin's **pool host and port**, and its **payout address or pool
-   account**. Follow the pool's worker suffix, password and address-prefix rules.
+1. Open local **Settings → Pool → Mining algorithm** and choose SHA-256d or Scrypt.
+   The first-setup portal uses `0` SHA-256d and `1` Scrypt.
+2. Enter the coin's **pool host and port**, and its **payout address or pool
+   account**; the settings page shows the detected coin after saving. Follow the pool's worker suffix, password and address-prefix rules.
 3. Choose **Stratum V1** or **Stratum V2 (Noise)** (with the pool's authority key
    for V2). Any backup must serve the same coin; clear an incompatible backup before
    saving. For DGB, select **SHA-256d** on the pool, not its Scrypt, Skein, Qubit or
