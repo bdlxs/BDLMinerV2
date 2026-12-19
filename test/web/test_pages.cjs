@@ -296,6 +296,17 @@ check('dashboard polls once per ten seconds without accelerated test timers',()=
   assert.equal(calls(),2);assert.equal(f.state.historyCalls,1);assert.equal(f.state.peak,1);
 }));
 
+check('dashboard shows the extranonce in Pool & wallet',()=>run({stats:{extranonce1:'aabbccdd',extranonce2_size:4}},async f=>{
+  await f.page.goto(f.url);await f.page.waitForSelector('#pool-grid .t');
+  const text=await f.page.locator('#pool-grid').innerText();
+  assert.match(text,/Extranonce/);assert.match(text,/aabbccdd/);assert.match(text,/extranonce2 4 bytes/);
+}));
+
+check('dashboard hides the extranonce tile without a job',()=>run({},async f=>{
+  await f.page.goto(f.url);await f.page.waitForSelector('#pool-grid .t');
+  assert.doesNotMatch(await f.page.locator('#pool-grid').innerText(),/Extranonce/);
+}));
+
 check('a stalled response body is also covered by the timeout',()=>run({},async f=>{
   await f.page.goto(f.url);const message=await f.page.evaluate(async()=>{
     try{await request('/slow-body',{timeout:60});return 'no timeout'}catch(e){return e.message}

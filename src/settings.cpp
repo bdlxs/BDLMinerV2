@@ -35,6 +35,7 @@ const SettingInfo kSettings[] = {
     N("port", poolPort, "Pool", "Pool port"),
     S("addr", Text, btcAddress, "Pool", "Payout address or pool account (optionally .worker)"),
     S("pass", Text, poolPassword, "Pool", "Pool password"),
+    S("xnsub", Bool, extranonceSubscribe, "Pool", "Send mining.extranonce.subscribe"),
     S("diff", Decimal, suggestedDifficulty, "Pool", "Suggested share difficulty"),
     N("proto", poolProtocol, "Pool", "Main pool protocol"),
     S("sv2key", Text, poolAuthority, "Pool", "Main pool Stratum V2 authority key"),

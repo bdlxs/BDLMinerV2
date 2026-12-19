@@ -158,5 +158,12 @@ int main() {
         assert(proto.handleLine(R"({"method":"mining.set_version_mask","params":["ffffffff"]})")==stratum::Event::Error);
     }
     proto.setMiningCoin(coin::BTC);
+    // Optional extranonce subscription: a refusal never ends the session.
+    proto.reset();auto xn=proto.extranonceSubscribe();
+    assert(!deserializeJson(json,xn)&&json["id"]==5&&json["method"]=="mining.extranonce.subscribe"&&json["params"].size()==0);
+    assert(proto.handleLine(R"({"id":5,"result":null,"error":[20,"Method not found",null]})")==stratum::Event::None);
+    assert(proto.lastError().empty());
+    assert(proto.handleLine(R"({"id":5,"result":true,"error":null})")==stratum::Event::None);
+    assert(proto.handleLine(R"({"method":"mining.set_extranonce","params":["aabbccdd",4]})")==stratum::Event::None);
     puts("BM1370: wire vectors, fragmented/corrupt UART, PLL, PMBus, thermal/fan/supply interlocks, 64-bit counter and BIP310 passed");
 }

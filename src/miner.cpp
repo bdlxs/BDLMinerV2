@@ -467,6 +467,30 @@ void minerPublishJob(const work::Job &job, bool clean) {
 
 uint32_t minerJobTime() { return lastJobTime.load(); }
 
+bool minerCurrentJob(work::Job &out) {
+    if (!jobMutex) return false;
+    xSemaphoreTake(jobMutex, portMAX_DELAY);
+    bool ok = boardValid;
+    if (ok) out = board;
+    xSemaphoreGive(jobMutex);
+    return ok;
+}
+
+bool minerExtranonce(char *hex, size_t capacity, int &extranonce2Size) {
+    if (!jobMutex || !capacity) return false;
+    static const char kDigits[] = "0123456789abcdef";
+    xSemaphoreTake(jobMutex, portMAX_DELAY);
+    bool ok = boardValid && board.extranonce1.size() * 2 < capacity;
+    if (ok) {
+        size_t n = 0;
+        for (uint8_t b : board.extranonce1) { hex[n++] = kDigits[b >> 4]; hex[n++] = kDigits[b & 15]; }
+        hex[n] = 0;
+        extranonce2Size = board.extranonce2Size;
+    }
+    xSemaphoreGive(jobMutex);
+    return ok;
+}
+
 void minerInvalidate() {
     if (!jobMutex || !shareQueue) return;
     xSemaphoreTake(jobMutex, portMAX_DELAY);

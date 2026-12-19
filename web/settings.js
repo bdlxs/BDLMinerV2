@@ -56,7 +56,7 @@ SECTIONS.remote='Private remote monitoring';
 const FIELDS={
  coin:['Cryptocurrency','SHA-256d only. Choose main and backup pools for the same coin and use its payout address or pool account. The pool determines which chain is mined. BCH, BSV, XEC, DGB and PPC use Stratum V1. Peercoin uses proof of work only. DGB requires a SHA-256d port. Bitcoin market data is unavailable for other coins. AUTO — Universal SHA-256d: let the pool decide the chain.'],
  pool:['Pool host','A pasted stratum+tcp:// or stratum2+tcp:// address is split for you.'],port:['Pool port'],
- addr:['Payout address or pool account','Use the selected coin\'s address or the account name required by your pool. A worker name can follow: address.worker'],pass:['Pool password','Usually x.'],
+ addr:['Payout address or pool account','Use the selected coin\'s address or the account name required by your pool. A worker name can follow: address.worker'],pass:['Pool password','Usually x.'],xnsub:['Extranonce subscribe','Asks the pool to announce extranonce changes (NiceHash and some pools need it). Off by default: a few pools close the connection on methods they do not know.'],
  diff:['Suggested difficulty','Share difficulty asked of the pool; it may choose another.'],proto:['Protocol'],
  sv2key:['Stratum V2 authority key','Given by the pool for encrypted V2 connections.'],
  ua:['User agent','Choose the identity sent to the pool. BDLMinerV2 follows the installed firmware version.'],

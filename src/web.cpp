@@ -330,6 +330,14 @@ void buildStats(JsonDocument &j, bool history, bool owner = true) {
     j["coin"] = coin::ticker(settings.miningCoin);
     j["coin_name"] = coin::name(settings.miningCoin);
     j["algorithm"] = "SHA-256d";
+    {
+        char extranonce1[65];
+        int extranonce2Size = 0;
+        if (minerExtranonce(extranonce1, sizeof(extranonce1), extranonce2Size)) {
+            j["extranonce1"] = extranonce1;
+            j["extranonce2_size"] = extranonce2Size;
+        }
+    }
     j["address_type"] = address::typeName(address::parse(settings.btcAddress.c_str(), settings.miningCoin).type);
     j["lifetime"]["hashes"] = (double)stats.lifetimeHashes;
     j["lifetime"]["shares"] = stats.lifetimeShares;

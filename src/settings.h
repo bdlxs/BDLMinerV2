@@ -52,6 +52,7 @@ struct Settings {
     uint8_t rotateHours = 0;  // > 0: alternate main and backup pool every N hours
     String btcAddress;  // Stratum username/address; legacy member/key kept for backups
     String poolPassword = DEFAULT_POOL_PASSWORD;
+    bool extranonceSubscribe = false; // mining.extranonce.subscribe; off: some pools drop unknown methods
     double suggestedDifficulty = DEFAULT_DIFFICULTY;
     bool userAgentAuto = false; // compatibility key for backups/OTA rollback; never an automatic mode
     String userAgent = DEFAULT_USER_AGENT;

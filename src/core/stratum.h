@@ -52,6 +52,7 @@ public:
     std::string configureVersionRolling();
     std::string subscribe(const char *agent);
     std::string authorize();
+    std::string extranonceSubscribe();  // optional, after authorize()
     std::string suggestDifficulty(double diff);
     std::string submit(const Share &share);
     static constexpr size_t kMaxPendingShares = 32;
