@@ -3,10 +3,29 @@ description: Compile the native packager and browser WebAssembly from Rust.
 runs:
   using: composite
   steps:
+    # rustup-init is a pinned release checked against its SHA-256 (no piped
+    # script): site.yml deploys with the Cloudflare token after this. To update,
+    # change the version and both rustup-init.sha256 values of that release.
     - name: Install Rust 1.99.1
       shell: bash
+      env:
+        RUSTUP_VERSION: "1.29.4"
+        RUSTUP_SHA256_X86_64: dd881cd289f588cae10e098b675fe77e2dc66cba7246a2ef2381f33a0f363c13
+        RUSTUP_SHA256_AARCH64: 62688ed6e38d7331725d3d7d6029811188350be85d74f07f6edf22929a8a9125
       run: |
-        curl --proto "=https" --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain 1.99.1 -c rustfmt -c clippy -t wasm32-unknown-unknown
+        set -euo pipefail
+        case "$(uname -m)" in
+          x86_64) arch=x86_64; sum="$RUSTUP_SHA256_X86_64" ;;
+          aarch64|arm64) arch=aarch64; sum="$RUSTUP_SHA256_AARCH64" ;;
+          *) echo "No pinned rustup-init for $(uname -m)" >&2; exit 1 ;;
+        esac
+        init="$(mktemp -d)/rustup-init"
+        curl -fsSL --proto '=https' --tlsv1.2 -o "$init" \
+          "https://static.rust-lang.org/rustup/archive/$RUSTUP_VERSION/$arch-unknown-linux-gnu/rustup-init"
+        echo "$sum  $init" | sha256sum -c -
+        chmod +x "$init"
+        "$init" -y --profile minimal --default-toolchain 1.99.1 -c rustfmt -c clippy -t wasm32-unknown-unknown
+        rm -f "$init"
         echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
     - uses: actions/cache@v6
       id: bindings

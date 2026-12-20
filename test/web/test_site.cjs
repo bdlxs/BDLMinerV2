@@ -13,6 +13,8 @@ async function main(){
   // A WASM module finishes mounting after the static document has loaded.
   for(const name of ['goto','waitForURL']){const original=page[name].bind(page);page[name]=async(...args)=>{const result=await original(...args);if(await page.locator('body').getAttribute('data-runtime'))await page.waitForFunction(()=>document.body.dataset.runtime==='ready');return result};}
   page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>requests.push(r.url()));
+  // The fixture serves site/_headers: anything the policy refuses is a failure.
+  const cspViolations=[],watchCsp=p=>p.on('console',m=>{if(/Content Security Policy/i.test(m.text()))cspViolations.push(m.text())});watchCsp(page);
   if(process.env.BDL_VERBOSE)page.on('console',message=>{if(message.type()==='error')console.error('BROWSER:',message.text())});
   await page.route('https://**/*',route=>route.fulfill({status:200,contentType:'text/javascript',body:''}));
   let communityStats={at:Date.now(),miners:3,hashrate:2.5e6,coins:[{name:"BTC",miners:2,hashrate:2e6},{name:"BCH",miners:1,hashrate:5e5}],boards:[],versions:[],fleet:[],history:[],recent:[],record:null,
@@ -24,7 +26,14 @@ async function main(){
    return route.fulfill({status:statsResponse==='error'?503:200,contentType:'application/json',body:JSON.stringify(statsResponse==='invalid'?{error:'invalid'}:communityStats)});
   });
   await page.addInitScript(()=>{window.WebSocket=class{constructor(){this.readyState=1;setTimeout(()=>this.onopen?.(),0)}send(){}close(){}}});
-  await page.goto(url);await page.locator('[data-t="ctaInstall"]').waitFor();
+  const home=await page.goto(url);await page.locator('[data-t="ctaInstall"]').waitFor();
+  const policy=home.headers()['content-security-policy']||'';
+  for(const directive of ["default-src 'self'","script-src 'self' 'wasm-unsafe-eval'","object-src 'none'","frame-ancestors 'self'",
+   "connect-src 'self' https://cqbvuzubjkxfsztzfzso.supabase.co https://bdlminer-chat.bdlminer-bot.workers.dev wss://bdlminer-chat.bdlminer-bot.workers.dev"])
+   assert.ok(policy.includes(directive),'missing CSP directive: '+directive+' in '+policy);
+  assert.equal(home.headers()['x-content-type-options'],'nosniff');
+  assert.equal(home.headers()['referrer-policy'],'strict-origin-when-cross-origin');
+  assert.match(home.headers()['permissions-policy']||'',/microphone=\(self\)/,'chat voice messages need the microphone');
   const siteFont=await page.evaluate(()=>getComputedStyle(document.body).fontFamily);
   assert.match(siteFont,/^"?Inter"?,/);
   assert.equal(await page.locator('[data-t="ctaInstall"]').textContent(),'Install');
@@ -107,13 +116,17 @@ async function main(){
   await frame.locator('#mining-state').filter({hasText:/attente du pool/}).waitFor();
   const demoFrame=page.frames().find(f=>f.url().includes('/demo/miner/'));
   assert.equal(await demoFrame.evaluate(async()=>{try{await fetch('http://192.168.1.1/api/settings',{method:'POST',body:'{}'});return false}catch{return true}}),true);
+  // That refusal is the point of the probe: it must come from the policy, and is not a site error.
+  await page.waitForTimeout(100);
+  const probe=cspViolations.filter(m=>m.includes('192.168.1.1'));assert.ok(probe.length>0,'the CSP must refuse the LAN probe');
+  cspViolations.splice(0,cspViolations.length,...cspViolations.filter(m=>!m.includes('192.168.1.1')));
   await page.locator('#demo-tab-hub').click();const hub=page.frameLocator('#demo-frame');await hub.locator('.miner').first().waitFor();
   assert.equal(await hub.locator('.miner').count(),3);assert.equal(await hub.locator('.miner.offline').count(),1);
   const gamma=hub.locator('[data-id="gamma"]');await gamma.locator('input').fill('50');await gamma.getByRole('button',{name:'Appliquer',exact:true}).click();
   await gamma.locator('.result').filter({hasText:/Commande envoyée/}).waitFor();
   assert.match(await gamma.locator('.rate').textContent(),/535 G/);
   await gamma.getByRole('button',{name:'Diagnostiquer le pool'}).click();await gamma.locator('.result').filter({hasText:/Stratum V2/}).waitFor();
-  const gammaPage=await context.newPage();gammaPage.on('pageerror',e=>errors.push(e.message));gammaPage.on('request',r=>requests.push(r.url()));
+  const gammaPage=await context.newPage();gammaPage.on('pageerror',e=>errors.push(e.message));watchCsp(gammaPage);gammaPage.on('request',r=>requests.push(r.url()));
   await gammaPage.goto(await gamma.locator('a').first().getAttribute('href'));
   await gammaPage.locator('#m .hero').filter({hasText:/TH\/s/}).waitFor();
   assert.match(await gammaPage.locator('#device-grid').textContent(),/BM1370|525 MHz/);
@@ -396,6 +409,7 @@ async function main(){
   await page.goto(url+'/beta/remote/');await page.waitForURL(url+'/beta/remote.html');
   await page.unroute(remoteAPI+'/api/remote**');
   assert.deepEqual(errors,[],'uncaught site/demo browser errors');
+  assert.deepEqual(cspViolations,[],'requests or scripts refused by the site CSP');
   if(process.env.BDL_SCREENSHOT_DIR){fs.mkdirSync(process.env.BDL_SCREENSHOT_DIR,{recursive:true});await page.setViewportSize({width:1440,height:1000});await page.goto(url);await page.locator('[data-t=ctaInstall]').waitFor();await page.screenshot({path:path.join(process.env.BDL_SCREENSHOT_DIR,'site-discovery.png'),fullPage:true})}
   console.log('PASS site: separate pages, localized install labels, shared navigation, board transfer, old-link redirects, both hosting prefixes/channels, mobile layouts and isolated interactive demos');
  }finally{if(browser)await browser.close();child.kill('SIGTERM')}
