@@ -126,6 +126,16 @@ fn board_profile() -> BoardProfile {
     }
 }
 
+/// Opens a connection (TCP, TLS handshake, request headers: one call of
+/// esp_http_client) and counts it in the diagnostics' TLS profile.
+fn timed_connect<E: std::fmt::Display>(connect: impl FnOnce() -> Result<(), E>) -> Result<(), String> {
+    let start = std::time::Instant::now();
+    let result = connect();
+    let elapsed = start.elapsed().as_millis().min(u32::MAX as u128) as u32;
+    bdlminer_app::runtime::tls_handshake(result.is_ok(), elapsed);
+    result.map_err(|e| e.to_string())
+}
+
 /// Notifications over HTTPS, verified with ESP-IDF's certificate bundle.
 struct EspHttp;
 
@@ -142,7 +152,7 @@ impl HttpClient for EspHttp {
         let length = body.len().to_string();
         let mut all: Vec<(&str, &str)> = headers.to_vec();
         all.push(("Content-Length", &length));
-        conn.initiate_request(esp_idf_svc::http::Method::Post, url, &all).map_err(|e| e.to_string())?;
+        timed_connect(|| conn.initiate_request(esp_idf_svc::http::Method::Post, url, &all))?;
         conn.write_all(body).map_err(|e| e.to_string())?;
         conn.initiate_response().map_err(|e| e.to_string())?;
         Ok(conn.status())
@@ -177,7 +187,7 @@ impl HttpClient for EspHttp {
                     return Err("refused a non-HTTPS link".into());
                 }
                 let mut conn = EspHttpConnection::new(&config).map_err(|e| e.to_string())?;
-                conn.initiate_request(esp_idf_svc::http::Method::Get, &url, headers).map_err(|e| e.to_string())?;
+                timed_connect(|| conn.initiate_request(esp_idf_svc::http::Method::Get, &url, headers))?;
                 conn.initiate_response().map_err(|e| e.to_string())?;
                 let status = conn.status();
                 if (300..400).contains(&status) {
@@ -424,6 +434,7 @@ fn spawn_pinned(
     let started = spawned.is_ok();
     if !started {
         log::error!("could not start {}", String::from_utf8_lossy(name));
+        bdlminer_app::runtime::task_failed(bdlminer_app::runtime::task_bit(name));
     }
     started
 }
@@ -789,13 +800,17 @@ fn main() -> anyhow::Result<()> {
             let mut share = bdlminer_app::share::Share::default();
             let mut remote = bdlminer_app::remote::Remote::default();
             let firmware = ota::EspFirmware { app: app.clone() };
+            // Each service's requests are measured (internal RAM before and
+            // after), to find the one that keeps memory.
+            let free = || app.system.heap_detail().internal_free;
+            use bdlminer_app::runtime::track_service as track;
             loop {
-                app.notifier.poll(&EspHttp);
-                share.poll(&app, &EspHttp, wifi::link_up());
-                app.updater.poll(&app, &EspHttp, &firmware, wifi::link_up());
-                app.market.poll(&app, &EspHttp, wifi::link_up());
-                remote.poll(&app, &EspHttp, wifi::link_up());
-                app.block_status.poll(&app, &EspHttp, wifi::link_up());
+                track(0, free, || app.notifier.poll(&EspHttp));
+                track(1, free, || share.poll(&app, &EspHttp, wifi::link_up()));
+                track(2, free, || app.updater.poll(&app, &EspHttp, &firmware, wifi::link_up()));
+                track(3, free, || app.market.poll(&app, &EspHttp, wifi::link_up()));
+                track(4, free, || remote.poll(&app, &EspHttp, wifi::link_up()));
+                track(5, free, || app.block_status.poll(&app, &EspHttp, wifi::link_up()));
                 thread::sleep(Duration::from_secs(5));
             }
         });

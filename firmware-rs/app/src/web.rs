@@ -278,7 +278,7 @@ pub fn stats(app: &App, history: bool, owner: bool) -> Value {
         "lifetime": {"hashes": stats.lifetime_hashes as f64, "shares": stats.lifetime_shares, "blocks": stats.lifetime_blocks, "seconds": stats.lifetime_seconds},
         "history_revision": app.miner.history_revision(),
         "heap": app.system.free_heap(),
-        "task_failures": 0,
+        "task_failures": crate::runtime::task_failures(),
         "heap_max_block": app.system.max_alloc(),
         "temperature_source": app.system.temperature_source(),
         "power_percent": app.miner.power_percent(),
@@ -508,17 +508,23 @@ fn diagnostics(app: &App) -> Response {
         })
         .collect();
     let heap = app.system.heap_detail();
+    let tls = crate::runtime::tls_profile();
     Response::json(&json!({
         "uptime_s": app.miner.uptime_seconds(),
         "firmware": FW_VERSION,
         "boot_id": format!("{:x}", app.boot_id),
-        "tls": {"handshakes": 0, "failures": 0, "total_ms": 0, "last_ms": 0},
+        "tls": {"handshakes": tls.handshakes, "failures": tls.failures, "total_ms": tls.total_ms, "last_ms": tls.last_ms},
         "engines": engines,
         // New jobs published since boot (each one makes the workers refetch).
         "job_seq": app.miner.board_seq(),
         "memory": {"internal_free": heap.internal_free, "internal_largest": heap.internal_largest,
                    "internal_min_free": heap.internal_min_free,
                    "psram_free": heap.psram_free, "psram_largest": heap.psram_largest},
+        // Net change of the free internal RAM over each service's HTTPS
+        // requests since boot (see runtime::track_service).
+        "services_memory": crate::runtime::service_memory().iter()
+            .map(|(name, requests, net)| json!({"name": name, "requests": requests, "net_bytes": net}))
+            .collect::<Vec<_>>(),
     }))
 }
 

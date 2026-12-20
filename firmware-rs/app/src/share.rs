@@ -20,6 +20,17 @@ pub const EVERY_SECONDS: u32 = 300;
 const EVERY_MS: u32 = EVERY_SECONDS * 1000;
 /// No WiFi, memory, clock or hashrate yet.
 const WAIT_MS: u32 = 60 * 1000;
+/// The collector refused the report (HTTP 4xx): the same report would be
+/// refused again, and each try costs a TLS handshake. Tried again hourly.
+const REFUSED_MS: u32 = 60 * 60 * 1000;
+
+/// The wait before the next report after one that got `result`.
+fn next_wait_ms(result: &Result<u16, String>) -> u32 {
+    match result {
+        Ok(code) if (400..500).contains(code) => REFUSED_MS,
+        _ => EVERY_MS,
+    }
+}
 /// What a TLS handshake needs (tls.h kTlsMinFree / kTlsMinBlock).
 const TLS_MIN_FREE: u32 = 54 * 1024;
 const TLS_MIN_BLOCK: u32 = 24 * 1024;
@@ -85,8 +96,13 @@ impl Share {
         let body = body(rate, &stats_board(app.board.env), s.coin(), host.as_deref());
         // Transport compatibility marker; the pool-facing identity remains BDLMinerV2.
         let headers = [("User-Agent", crate::platform::transport_agent()), ("Content-Type", "application/json")];
-        match http.post(STATS_URL, &headers, body.as_bytes()) {
+        let result = http.post(STATS_URL, &headers, body.as_bytes());
+        self.next = now.wrapping_add(next_wait_ms(&result));
+        match result {
             Ok(code) if (200..300).contains(&code) => app.log(&format!("[share] hashrate shared ({rate:.3e} H/s)")),
+            Ok(code) if (400..500).contains(&code) => {
+                app.log(&format!("[share] hashrate not shared: HTTP {code} (refused; next try in 1 h)"))
+            }
             Ok(code) => app.log(&format!("[share] hashrate not shared: HTTP {code}")),
             Err(e) => app.log(&format!("[share] hashrate not shared: {e}")),
         }
@@ -108,6 +124,15 @@ mod tests {
         assert!(b.ends_with(",\"pool\":\"public-pool.io\"}"));
         let parsed: serde_json::Value = serde_json::from_str(&b).unwrap();
         assert_eq!(parsed["every"], 300);
+    }
+
+    #[test]
+    fn refused_reports_wait_an_hour() {
+        assert_eq!(next_wait_ms(&Ok(200)), EVERY_MS);
+        assert_eq!(next_wait_ms(&Ok(400)), REFUSED_MS);
+        assert_eq!(next_wait_ms(&Ok(429)), REFUSED_MS);
+        assert_eq!(next_wait_ms(&Ok(503)), EVERY_MS);
+        assert_eq!(next_wait_ms(&Err("timeout".into())), EVERY_MS);
     }
 
     #[test]

@@ -109,5 +109,6 @@
  "Skip to content": "Aller au contenu",
  "Log": "Journal",
  "Saved, restarting…": "Enregistré, redémarrage…",
- "The miner does not answer. Reload this page.": "Le mineur ne répond pas. Recharge cette page."
+ "The miner does not answer. Reload this page.": "Le mineur ne répond pas. Recharge cette page.",
+ "Memory kept by HTTPS": "Mémoire retenue par HTTPS"
 }

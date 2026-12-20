@@ -14,6 +14,7 @@ pub mod notify;
 pub mod platform;
 pub mod pool;
 pub mod remote;
+pub mod runtime;
 pub mod screen;
 pub mod settings;
 pub mod share;
