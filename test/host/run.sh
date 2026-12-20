@@ -7,7 +7,7 @@ cd "$(dirname "$0")/../.."
 JSON=.pio/libdeps/esp32-headless/ArduinoJson/src
 [ -d "$JSON" ] || pio pkg install -e esp32-headless >/dev/null
 mkdir -p .pio/host
-CORE="src/core/sha256.cpp src/core/work.cpp src/core/stratum.cpp src/core/address.cpp src/core/fill.cpp"
+CORE="src/core/sha256.cpp src/core/work.cpp src/core/stratum.cpp src/core/address.cpp src/core/fill.cpp src/core/coinbase.cpp"
 if [ "$1" = "pool" ]; then
     shift
     g++ -std=c++17 -O2 -Wall -pthread -Isrc -I"$JSON" test/host/pool_test.cpp $CORE -o .pio/host/pool_test
@@ -16,6 +16,11 @@ fi
 g++ -std=c++17 -O2 -Wall -Isrc -I"$JSON" test/host/test_core.cpp src/core/bm1397.cpp src/core/bm1370.cpp $CORE -o .pio/host/test_core
 .pio/host/test_core
 python3 test/host/test_sha256_oracle.py
+python3 test/host/test_scrypt_oracle.py
+g++ -std=c++17 -O1 -g -Wall -fsanitize=address,undefined -fno-sanitize-recover=undefined -Isrc -I"$JSON" test/host/test_coinbase.cpp $CORE -o .pio/host/test_coinbase
+.pio/host/test_coinbase
+g++ -std=c++17 -O1 -g -Wall -fsanitize=address,undefined -fno-sanitize-recover=undefined -Isrc -I"$JSON" test/host/test_coin_detect.cpp $CORE -o .pio/host/test_coin_detect
+.pio/host/test_coin_detect
 g++ -std=c++17 -O2 -Wall -Isrc test/host/test_v2_core.cpp -o .pio/host/test_v2_core
 .pio/host/test_v2_core
 g++ -std=c++17 -O2 -Wall -Isrc -I"$JSON" test/host/test_bm1370.cpp src/core/bm1370.cpp $CORE -o .pio/host/test_bm1370
@@ -56,11 +61,11 @@ g++ -std=c++17 -O2 -Wall -Isrc -I"$JSON" test/host/test_web_validation.cpp -o .p
 .pio/host/test_web_validation
 g++ -std=c++17 -O2 -Wall -Wno-unused-variable -ffunction-sections -fdata-sections \
     -Itest/host/stubs/miner -Isrc test/host/test_miner_queue.cpp \
-    src/core/sha256.cpp src/core/work.cpp -Wl,--gc-sections -o .pio/host/test_miner_queue
+    src/core/sha256.cpp src/core/work.cpp src/core/scrypt.cpp -Wl,--gc-sections -o .pio/host/test_miner_queue
 .pio/host/test_miner_queue
 g++ -std=c++17 -O2 -Wall -Wno-unused-variable -ffunction-sections -fdata-sections \
     -Itest/host/stubs/miner -Isrc test/host/test_block_candidate.cpp \
-    src/core/sha256.cpp src/core/work.cpp -Wl,--gc-sections -o .pio/host/test_block_candidate
+    src/core/sha256.cpp src/core/work.cpp src/core/scrypt.cpp -Wl,--gc-sections -o .pio/host/test_block_candidate
 .pio/host/test_block_candidate
 python3 test/host/test_block_alert.py
 python3 test/host/test_daily_summary.py
@@ -74,7 +79,7 @@ g++ -std=c++17 -O2 -Wall -pthread -Isrc test/host/test_mining_safety.cpp -o .pio
 g++ -std=c++17 -O2 -Wall -Isrc test/host/test_fan_control.cpp -o .pio/host/test_fan_control
 .pio/host/test_fan_control
 g++ -std=c++17 -O2 -Wall -Itest/host/stubs/miner -Isrc -I"$JSON" \
-    test/host/test_settings_apply.cpp src/core/sv2_key.cpp src/core/work.cpp src/core/sha256.cpp -o .pio/host/test_settings_apply
+    test/host/test_settings_apply.cpp src/core/sv2_key.cpp src/core/work.cpp src/core/sha256.cpp src/core/address.cpp -o .pio/host/test_settings_apply
 .pio/host/test_settings_apply
 g++ -std=c++17 -O2 -Wall -Itest/host/stubs/miner -Isrc -I"$JSON" test/host/test_settings_store.cpp -o .pio/host/test_settings_store
 .pio/host/test_settings_store
@@ -86,7 +91,7 @@ python3 test/host/test_ghupdate.py
 python3 test/host/test_update_redirects.py
 
 # Gamma-only schema: frequency bounds, staged values and old-record migration.
-g++ -std=c++17 -O2 -Wall -DBOARD_GAMMA601 -DBOARD_ASIC -Itest/host/stubs/miner -Isrc -I"$JSON" test/host/test_settings_apply.cpp src/core/sv2_key.cpp src/core/work.cpp src/core/sha256.cpp -o .pio/host/test_gamma_settings_apply
+g++ -std=c++17 -O2 -Wall -DBOARD_GAMMA601 -DBOARD_ASIC -Itest/host/stubs/miner -Isrc -I"$JSON" test/host/test_settings_apply.cpp src/core/sv2_key.cpp src/core/work.cpp src/core/sha256.cpp src/core/address.cpp -o .pio/host/test_gamma_settings_apply
 .pio/host/test_gamma_settings_apply
 g++ -std=c++17 -O2 -Wall -DBOARD_GAMMA601 -DBOARD_ASIC -Itest/host/stubs/miner -Isrc -I"$JSON" test/host/test_settings_store.cpp -o .pio/host/test_gamma_settings_store
 .pio/host/test_gamma_settings_store

@@ -44,7 +44,8 @@ constexpr uint8_t kChipSensorMaxTemp = 75, kOldMaxTempDefault = 65;
 
 struct Settings {
     // Pool
-    uint8_t miningCoin = coin::BTC; // absent from older records: retain Bitcoin
+    uint8_t miningCoin = coin::BTC; // detected from the address (coin::detect); stored as coin::legacyId
+    uint8_t miningAlgo = coin::SHA256D; // the user's choice: 0 SHA-256d, 1 Scrypt
     String poolHost = DEFAULT_POOL_HOST;
     uint16_t poolPort = DEFAULT_POOL_PORT;
     String backupHost;  // used when the main pool keeps failing, empty = none
@@ -52,6 +53,7 @@ struct Settings {
     uint8_t rotateHours = 0;  // > 0: alternate main and backup pool every N hours
     String btcAddress;  // Stratum username/address; legacy member/key kept for backups
     String poolPassword = DEFAULT_POOL_PASSWORD;
+    bool extranonceSubscribe = false; // mining.extranonce.subscribe; off: some pools drop unknown methods
     double suggestedDifficulty = DEFAULT_DIFFICULTY;
     bool userAgentAuto = false; // compatibility key for backups/OTA rollback; never an automatic mode
     String userAgent = DEFAULT_USER_AGENT;

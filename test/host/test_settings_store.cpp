@@ -44,13 +44,16 @@ int main() {
     for(unsigned id=0;id<coin::Count;++id) {
         Settings record;record.miningCoin=id;std::string encoded;
         assert(settingsstore::encode(record,encoded));JsonDocument json;assert(!deserializeJson(json,encoded));
-        assert(json["coin"].is<unsigned>() && json["coin"].as<unsigned>()==id);
+        // Coins unknown to 2.6.x (LTC, DOGE) are stored as AUTO, readable after a rollback;
+        // the running firmware detects the coin again from the address.
+        const unsigned stored=coin::legacyId(id);assert(stored<=coin::LCC);
+        assert(json["coin"].is<unsigned>() && json["coin"].as<unsigned>()==stored);
         Storage nvs;uint32_t sequence=0;assert(settingsstore::save(nvs,record,sequence));
         settingsstore::Header header;std::memcpy(&header,nvs.bytes["cfgB"].data(),sizeof(header));
-        assert(header.magic==(id>coin::BCH?settingsstore::kNewCoinMagic:settingsstore::kMagic));
-        Settings loaded;assert(settingsstore::load(nvs,loaded,sequence) && loaded.miningCoin==id);
+        assert(header.magic==(stored>coin::BCH?settingsstore::kNewCoinMagic:settingsstore::kMagic));
+        Settings loaded;assert(settingsstore::load(nvs,loaded,sequence) && loaded.miningCoin==stored);
         Settings restored;assert(settingsstore::decode(reinterpret_cast<const uint8_t*>(encoded.data()),encoded.size(),restored));
-        assert(restored.miningCoin==id);
+        assert(restored.miningCoin==stored);
     }
     Settings invalidCoin;
     const char *invalid=R"({"coin":"LTC"})";

@@ -94,6 +94,7 @@ void session(WiFiClient &client, stratum::Protocol &proto, uint32_t maxMs, strat
                         if (settings.suggestedDifficulty > 0 &&
                             !sendLine(client, proto.suggestDifficulty(settings.suggestedDifficulty))) return;
                         if (!sendLine(client, proto.authorize())) return;
+                        if (settings.extranonceSubscribe && !sendLine(client, proto.extranonceSubscribe())) return;
                         break;
                     case stratum::Event::SubscribeFailed:
                         setStatus("Subscribe refused");

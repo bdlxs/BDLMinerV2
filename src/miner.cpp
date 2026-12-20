@@ -17,6 +17,10 @@
 
 #include "core/mining_safety.h"
 #include "core/coin.h"
+#ifndef BOARD_ASIC
+#include "core/scrypt.h"
+#include <esp_heap_caps.h>
+#endif
 #include "hw_sha.h"
 #include "log.h"
 #include "ota.h"
@@ -34,6 +38,7 @@ MinerStats stats;
 
 namespace {
 uint8_t activeMiningCoin = coin::BTC; // fixed before worker tasks start
+bool scryptMode = false;               // likewise: Scrypt proof of work (no ASIC)
 
 // Hashes done between two looks at the job board (and two updates of the
 // hash counter): ~0.1 s of software work, ~67 ms of the original ESP32's
@@ -72,7 +77,8 @@ portMUX_TYPE statsMux = portMUX_INITIALIZER_UNLOCKED;
 QueuedShare blockQueue[2];
 unsigned blockQueueCount = 0;
 struct CandidateRecord {
-    BlockCandidate info;
+    BlockCandidate info;  // info.hash: the block id (SHA-256d of the header), shown and saved
+    uint8_t proof[32];    // the submitted proof-of-work hash (Scrypt in Scrypt mode), matched on ACK
     uint32_t submissionId;
 };
 CandidateRecord candidates[4];
@@ -154,7 +160,12 @@ bool useAsm = false;  // sw_sha256d_prefilter() passed its self-test
 // `ctx` is the MiningWork the nonce belongs to.
 void onCandidate(uint32_t nonce, const uint8_t hash[32], void *ctx) {
     const MiningWork &w = *(const MiningWork *)ctx;
+    // Scrypt pools count difficulty 65536 times easier (scrypt::difficulty).
+#ifndef BOARD_ASIC
+    double d = scryptMode ? scrypt::difficulty(hash) : work::hashDifficulty(hash);
+#else
     double d = work::hashDifficulty(hash);
+#endif
     uint32_t when = 0;
     portENTER_CRITICAL(&statsMux);
     bool topCandidate = d > top[TOP_SHARES - 1].difficulty;
@@ -203,6 +214,15 @@ void onCandidate(uint32_t nonce, const uint8_t hash[32], void *ctx) {
             // Serialize the rare block path with clean jobs/disconnects. A
             // batch finishing on obsolete work must not announce a new block.
             if (!jobMutex || !shareQueue) return;
+            // A block is named by SHA-256d of its header, whatever the proof of work.
+            uint8_t blockId[32];
+            memcpy(blockId, hash, 32);
+            if (scryptMode) {
+                uint8_t header[80];
+                memcpy(header, w.header, 80);
+                memcpy(header + 76, &nonce, 4);  // little-endian, as in the header
+                sha::sha256d(header, 80, blockId);
+            }
             xSemaphoreTake(jobMutex, portMAX_DELAY);
             if (!boardValid || w.generation != workGeneration) {
                 xSemaphoreGive(jobMutex);
@@ -211,7 +231,7 @@ void onCandidate(uint32_t nonce, const uint8_t hash[32], void *ctx) {
             bool duplicate = false, enqueued = false;
             portENTER_CRITICAL(&statsMux);
             for (unsigned i = 0; i < candidateCount; ++i)
-                if (!memcmp(candidates[i].info.hash, hash, 32)) duplicate = true;
+                if (!memcmp(candidates[i].proof, hash, 32)) duplicate = true;
             if (!duplicate) {
                 enqueued = blockQueueCount < 2;
                 if (enqueued) blockQueue[blockQueueCount++] = queued;
@@ -221,7 +241,8 @@ void onCandidate(uint32_t nonce, const uint8_t hash[32], void *ctx) {
                 record.info.number = stats.blocksFound;
                 record.info.height = w.height;
                 record.info.coin = activeMiningCoin;
-                memcpy(record.info.hash, hash, 32);
+                memcpy(record.info.hash, blockId, 32);
+                memcpy(record.proof, hash, 32);
                 record.info.state = enqueued ? BlockQueued : BlockQueueFull;
                 ++candidateRevision;
                 candidateHead = (candidateHead + 1) % 4;
@@ -233,7 +254,7 @@ void onCandidate(uint32_t nonce, const uint8_t hash[32], void *ctx) {
             xSemaphoreGive(jobMutex);
             if (!duplicate) {
                 uint8_t id[32];
-                for (unsigned i = 0; i < 32; ++i) id[i] = hash[31 - i];
+                for (unsigned i = 0; i < 32; ++i) id[i] = blockId[31 - i];
                 logf("[miner] BLOCK CANDIDATE height=%u hash=%s job=%s %s; chain confirmation unknown\n",
                      (unsigned)w.height, work::toHex(id, 32).c_str(), w.jobId.c_str(),
                      enqueued ? "queued with priority" : "NOT QUEUED: candidate queue full");
@@ -423,6 +444,79 @@ void minerTask(void *arg) {
     }
 }
 
+#ifndef BOARD_ASIC
+// Scrypt: one software task. Each hash fills 128 KiB of scratch memory, so the
+// batch is small and every candidate goes to onCandidate (best difficulty).
+constexpr uint32_t kBatchScrypt = 64;
+scrypt::Engine scryptEngine;
+
+void *scryptAlloc(size_t bytes) {
+    void *p = heap_caps_malloc(bytes, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+    return p ? p : heap_caps_malloc(bytes, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+}
+
+void scryptTask(void *arg) {
+    Miner &m = *(Miner *)arg;
+    uint32_t seq = 0, nonce = 0;
+    bool haveWork = false;
+    uint8_t header[80], hash[32];
+    for (;;) {
+        if (!boardValid) {
+            haveWork = false;
+            uint32_t started = millis();
+            vTaskDelay(pdMS_TO_TICKS(100));
+            portENTER_CRITICAL(&statsMux);
+            profiles[m.index].waitingMs += uint32_t(millis() - started);
+            portEXIT_CRITICAL(&statsMux);
+            continue;
+        }
+        uint8_t power = minerPowerPercent();
+        if (!power) {
+            uint32_t started = millis();
+            vTaskDelay(pdMS_TO_TICKS(200));
+            portENTER_CRITICAL(&statsMux);
+            profiles[m.index].pausedMs += uint32_t(millis() - started);
+            portEXIT_CRITICAL(&statsMux);
+            continue;
+        }
+        uint32_t batchStart = millis(), batchStartUs = micros();
+        if (!haveWork || seq != boardSeq) {
+            haveWork = fetchWork(m, seq);
+            nonce = 0;
+            if (!haveWork) continue;
+            memcpy(header, m.work.header, 80);
+        }
+        uint32_t done = 0;
+        for (; done < kBatchScrypt; ++done, ++nonce) {
+            memcpy(header + 76, &nonce, 4);  // little-endian, as in the header
+            scrypt::hash(header, hash, scryptEngine.low, scryptEngine.high);
+            onCandidate(nonce, hash, &m.work);
+            if (seq != boardSeq) { ++done; ++nonce; break; }
+        }
+        portENTER_CRITICAL(&statsMux);
+        stats.hashes[m.index] += done;
+        profiles[m.index].hashingUs += uint32_t(micros() - batchStartUs);
+        portEXIT_CRITICAL(&statsMux);
+        if (nonce < done) haveWork = false;  // wrapped: 2^32 nonces exhausted
+        uint32_t restStarted = millis();
+        if (power < 100) {
+            uint32_t rest = mining::restMs(millis() - batchStart, power);
+            while (rest) {
+                uint32_t part = min<uint32_t>(rest, 100);
+                vTaskDelay(max<TickType_t>(1, pdMS_TO_TICKS(part)));
+                rest -= part;
+                if (minerPowerPercent() != power || seq != boardSeq || !boardValid) break;
+            }
+        } else {
+            vTaskDelay(1);
+        }
+        portENTER_CRITICAL(&statsMux);
+        profiles[m.index].restMs += uint32_t(millis() - restStarted);
+        portEXIT_CRITICAL(&statsMux);
+    }
+}
+#endif
+
 }  // namespace
 
 // Called with jobMutex held, taking locks in the same order as onCandidate.
@@ -467,6 +561,30 @@ void minerPublishJob(const work::Job &job, bool clean) {
 
 uint32_t minerJobTime() { return lastJobTime.load(); }
 
+bool minerCurrentJob(work::Job &out) {
+    if (!jobMutex) return false;
+    xSemaphoreTake(jobMutex, portMAX_DELAY);
+    bool ok = boardValid;
+    if (ok) out = board;
+    xSemaphoreGive(jobMutex);
+    return ok;
+}
+
+bool minerExtranonce(char *hex, size_t capacity, int &extranonce2Size) {
+    if (!jobMutex || !capacity) return false;
+    static const char kDigits[] = "0123456789abcdef";
+    xSemaphoreTake(jobMutex, portMAX_DELAY);
+    bool ok = boardValid && board.extranonce1.size() * 2 < capacity;
+    if (ok) {
+        size_t n = 0;
+        for (uint8_t b : board.extranonce1) { hex[n++] = kDigits[b >> 4]; hex[n++] = kDigits[b & 15]; }
+        hex[n] = 0;
+        extranonce2Size = board.extranonce2Size;
+    }
+    xSemaphoreGive(jobMutex);
+    return ok;
+}
+
 void minerInvalidate() {
     if (!jobMutex || !shareQueue) return;
     xSemaphoreTake(jobMutex, portMAX_DELAY);
@@ -508,7 +626,7 @@ bool minerNextShare(stratum::Share &share, uint32_t waitMs) {
     }
 }
 
-void minerStart(unsigned selectedCoin) {
+void minerStart(unsigned selectedCoin, uint8_t algo) {
     activeMiningCoin = coin::valid(selectedCoin) ? selectedCoin : coin::BTC;
     jobMutex = xSemaphoreCreateMutex();
     shareQueue = xQueueCreate(16, sizeof(QueuedShare));
@@ -525,6 +643,29 @@ void minerStart(unsigned selectedCoin) {
     stats.engine[0] = "BM1397";
     stats.minerCount = nerdnos::start() ? 1 : 0;
     return;
+#endif
+#ifndef BOARD_ASIC
+    if (algo == coin::SCRYPT) {
+        scryptMode = true;
+        stats.minerCount = 0;
+        // Shown on the dashboard as "a service could not start: not enough memory".
+        if (!runtime::started(scryptEngine.begin(scryptAlloc), runtime::Miner, "Scrypt (2 x 64 KiB scratch)")) return;
+        Miner &m = miners[0];
+        m.index = 0;
+        m.hardware = m.useFill = m.ownsCore = false;
+        stats.engine[0] = "scrypt";
+        const int core = portNUM_PROCESSORS - 1;
+        if (!runtime::started(xTaskCreatePinnedToCore(scryptTask, "scrypt", 6144, &m, 1, nullptr, core) == pdPASS,
+                              runtime::Miner, "scrypt")) {
+            scryptEngine.end();
+            return;
+        }
+        logf("[miner] scrypt engine core=%d (software, N=1024)\n", core);
+        stats.minerCount = 1;
+        return;
+    }
+#else
+    (void)algo;
 #endif
     bool hw = hwsha::selfTest();
     // The classic ESP32 self-test can leave the engines reserved between
@@ -593,7 +734,7 @@ void minerShareSent(double difficulty, bool backup, uint32_t submissionId, const
     if (shareLogCount < kShareLog) shareLogCount++;
     if (hash) for (unsigned i = 0; i < candidateCount; ++i) {
         CandidateRecord &record = candidates[i];
-        if (record.info.state == BlockQueued && !memcmp(record.info.hash, hash, 32)) {
+        if (record.info.state == BlockQueued && !memcmp(record.proof, hash, 32)) {
             record.submissionId = submissionId;
             record.info.state = BlockSubmitted;
             ++candidateRevision;

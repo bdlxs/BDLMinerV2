@@ -3,7 +3,10 @@
 // Portable (std C++ only) so it can be tested on a PC.
 #pragma once
 
+#include <stddef.h>
+#include <stdint.h>
 #include <string>
+#include <vector>
 
 namespace address {
 
@@ -20,6 +23,14 @@ struct Info {
 // `user` is the Stratum user name: an address, optionally followed by
 // ".workerName". Only the address part is checked.
 Info parse(const std::string &user, unsigned coin = 0);
+
+// Mainnet address of an output script for `coin` (coin::params), "" for a
+// non-standard script (OP_RETURN, bare multisig...).
+std::string encode(const uint8_t *script, size_t length, unsigned coin);
+
+// Output script paying `user` (an address, optionally ".worker"), when
+// parse(user, coin) accepts it as a Base58 or SegWit address.
+bool scriptPubKey(const std::string &user, unsigned coin, std::vector<uint8_t> &out);
 
 // "P2WPKH", "P2TR"... or "invalid".
 const char *typeName(Type type);

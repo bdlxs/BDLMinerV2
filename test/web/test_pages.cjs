@@ -57,8 +57,11 @@ async function fixture(options={}){
     Object.assign(state.settings.values,{remote:false,remotekey:'',rname:''});state.settings.live=[...(state.settings.live||[]),'remote'];
   }
   if(options.coins){
-    state.settings.schema.unshift(['coin','number','Pool','Cryptocurrency',{min:0,max:5}]);
-    state.settings.values.coin=0;
+    // "coin" is still in the firmware's schema (backups, rollback) but never shown or posted.
+    state.settings.schema.unshift(['algo','number','Pool','Mining algorithm',{min:0,max:1}],['coin','number','Pool','Cryptocurrency',{min:0,max:9}]);
+    Object.assign(state.settings.values,{algo:0,coin:0});
+    state.settings.capabilities={...state.settings.capabilities,scrypt:options.coins!=='asic'};
+    state.settings.detected_coin={ticker:'BTC',name:'Bitcoin'};
   }
   if(options.v2){
     for(const key of ['channel','screen0','screen1','screen2','screen3','pages'])state.settings.schema.push([key,'number',key==='channel'?'Network':'Display',key,{min:0,max:255}]);
@@ -94,6 +97,11 @@ async function fixture(options={}){
       if(!['style.css','common.js','dashboard.js','settings.js','log.js'].includes(name)){res.writeHead(404);return res.end()}
       res.writeHead(200,{'Content-Type':name.endsWith('.css')?'text/css':'text/javascript','Content-Encoding':'gzip'});
       return res.end(zlib.gzipSync(read(name)));
+    }
+    if(req.url.startsWith('/api/job')){
+      state.jobCalls=(state.jobCalls||0)+1;
+      if(!state.job){res.writeHead(404);return res.end('No job')}
+      return json(res,state.job);
     }
     if(req.url==='/api/settings'&&req.method==='GET'){
       state.settingsCalls++;
@@ -294,6 +302,40 @@ check('dashboard polls once per ten seconds without accelerated test timers',()=
   // The history request follows the rendered statistics; on a busy runner it can reach the fixture a moment later.
   for(let i=0;i<100&&!f.state.historyCalls;i++)await new Promise(r=>setTimeout(r,10));
   assert.equal(calls(),2);assert.equal(f.state.historyCalls,1);assert.equal(f.state.peak,1);
+}));
+
+check('dashboard shows the extranonce in Pool & wallet',()=>run({stats:{extranonce1:'aabbccdd',extranonce2_size:4}},async f=>{
+  await f.page.goto(f.url);await f.page.waitForSelector('#pool-grid .t');
+  const text=await f.page.locator('#pool-grid').innerText();
+  assert.match(text,/Extranonce/);assert.match(text,/aabbccdd/);assert.match(text,/extranonce2 4 bytes/);
+}));
+
+check('dashboard hides the extranonce tile without a job',()=>run({},async f=>{
+  await f.page.goto(f.url);await f.page.waitForSelector('#pool-grid .t');
+  assert.doesNotMatch(await f.page.locator('#pool-grid').innerText(),/Extranonce/);
+}));
+
+const SAMPLE_JOB={height:100000,tag:'/BDL test/',extranonce1:'01020304',extranonce2_size:4,output_count:2,total:312500000,payout:'solo',
+  outputs:[{value:312500000,address:'bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4',kind:'P2WPKH',mine:true},{value:0,address:'',kind:'OP_RETURN',mine:false}]};
+check('current job card decodes the coinbase',()=>run({},async f=>{
+  f.state.job=SAMPLE_JOB;
+  await f.page.goto(f.url);await f.page.waitForSelector('#job-panel:not([hidden]) .job-output');
+  const text=await f.page.locator('#job-panel').innerText();
+  assert.match(text,/100000/);assert.match(text,/\/BDL test\//);
+  assert.match(text,/bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4/);assert.match(text,/3\.12500000/);
+  assert.match(text,/OP_RETURN/);assert.match(text,/Your address is paid directly/);
+}));
+
+check('current job card names a pool payout',()=>run({},async f=>{
+  f.state.job={...SAMPLE_JOB,payout:'pool',outputs:SAMPLE_JOB.outputs.map(o=>({...o,mine:false}))};
+  await f.page.goto(f.url);await f.page.waitForSelector('#job-panel:not([hidden]) .job-output');
+  assert.match(await f.page.locator('#job-panel').innerText(),/The pool collects the rewards/);
+}));
+
+check('current job card stays hidden without a job',()=>run({},async f=>{
+  await f.page.goto(f.url);await f.page.waitForSelector('#m .t');
+  for(let i=0;i<100&&!f.state.jobCalls;i++)await new Promise(r=>setTimeout(r,10));
+  assert.ok(f.state.jobCalls>=1);assert.equal(await f.page.locator('#job-panel').isHidden(),true);
 }));
 
 check('a stalled response body is also covered by the timeout',()=>run({},async f=>{
@@ -1174,40 +1216,34 @@ check('V2 Gamma exposes three native pages and discards unsaved page/metric chan
  assert.match(await f.page.locator('[data-key=channel]').textContent(),/Canal/);
 }));
 
-check('coin selection keeps payout and pool settings while choosing BCH Stratum V1',()=>run({coins:true},async f=>{
+check('settings choose an algorithm instead of a coin',()=>run({coins:true},async f=>{
  await loaded(f);
- assert.equal(await f.page.locator('#k_coin').inputValue(),'0');
- await f.page.selectOption('#k_proto','1');
- await f.page.selectOption('#k_coin','1');
- assert.equal(await f.page.locator('#k_proto').inputValue(),'0');
- assert.equal(await f.page.locator('#k_proto2').inputValue(),'0');
+ assert.equal(await f.page.locator('#k_coin').count(),0);
+ assert.equal(await f.page.locator('#k_algo option').count(),2);assert.equal(await f.page.locator('#k_algo').inputValue(),'0');
+ assert.match(await f.page.locator('[data-key=addr]').innerText(),/Detected coin: Bitcoin/);
+ await f.page.selectOption('#k_proto','1');await f.page.selectOption('#k_algo','1');
+ assert.equal(await f.page.locator('#k_proto').inputValue(),'0');assert.equal(await f.page.locator('#k_proto2').inputValue(),'0');
  assert.equal(await f.page.locator('#k_proto option[value="1"]').isDisabled(),true);
- assert.equal(await f.page.locator('#k_pool').inputValue(),'pool.example');
- assert.equal(await f.page.locator('#k_addr').inputValue(),'address.worker');
- await f.page.fill('#k_pool','bch.example.org');await f.page.fill('#k_addr','bitcoincash:qpm2qsznhks23z7629mms6s4cwef74vcwvy22gdx6a.worker');
- await f.page.click('#save');await f.page.waitForFunction(()=>document.getElementById('save').disabled);
- await f.page.waitForTimeout(100);
- const body=JSON.parse(f.state.posts[0].body);assert.equal(body.coin,1);assert.equal(body.proto,0);assert.equal(body.pool,'bch.example.org');
+ await f.page.fill('#k_pool','ltc.pool.example');await f.page.fill('#k_addr','ltc1qw508d6qejxtdg4y5r3zarvary0c5xw7kgmn4n9.rig');
+ await f.page.click('#save');await f.page.waitForFunction(()=>document.getElementById('save').disabled);await f.page.waitForTimeout(100);
+ const body=JSON.parse(f.state.posts[0].body);assert.equal(body.algo,1);assert.equal(body.proto,0);assert.equal('coin' in body,false);
+}));
+check('settings keep Scrypt unavailable on an ASIC board',()=>run({coins:'asic'},async f=>{
+ await loaded(f);assert.equal(await f.page.locator('#k_algo option[value="1"]').isDisabled(),true);
+ assert.equal(await f.page.locator('#k_algo option[value="0"]').isDisabled(),false);
 }));
 check('BCH dashboard names the coin and hides Bitcoin market data',()=>run({stats:{coin:'BCH',coin_name:'Bitcoin Cash',market:{updated_s:60,price:78000,currency:'USD',fees:[3,1,1],hashrate:1e21,mempool_tx:10,retarget:{change:1,blocks:10,progress:50}}}},async f=>{
  await f.page.goto(f.url+'/');await f.page.waitForSelector('.t');
  const tiles=await f.page.locator('body').innerText();
  assert.match(tiles,/Bitcoin Cash/);assert.match(tiles,/BCH/);assert.doesNotMatch(tiles,/BTC price|Fees sat\/vB|Next retarget/);
 }));
-check('coin selection and compatibility guidance are translated into French',()=>run({coins:true,language:'fr'},async f=>{
- await loaded(f);assert.match(await f.page.locator('[data-key=coin]').innerText(),/Cryptomonnaie/);
- assert.match(await f.page.locator('[data-key=coin]').innerText(),/La pool détermine/);
+check('algorithm selection and the detected coin are translated into French',()=>run({coins:true,language:'fr'},async f=>{
+ await loaded(f);assert.match(await f.page.locator('[data-key=algo]').innerText(),/Algorithme/);
+ assert.match(await f.page.locator('[data-key=algo]').innerText(),/La crypto est détectée/);
+ assert.match(await f.page.locator('[data-key=addr]').innerText(),/Crypto détectée\s:\sBitcoin/);
 }));
 
 for(const [id,ticker,name,address]of [[2,'BSV','Bitcoin SV','1BpEi6DfDAUFd7GtittLSdBeYJvcoaVggu'],[3,'XEC','eCash','ecash:qpm2qsznhks23z7629mms6s4cwef74vcwva87rkuu2'],[4,'DGB','DigiByte','DSC6tGC2NvN6AHio2p8pU4seTbPKDi7KZb'],[5,'PPC','Peercoin','PGWPnLCWjUMNfGSSu9zpLLnrbBfoXrkhmB']]){
- check('new SHA-256d coin '+ticker+' can be saved with V1 and its payout identity',()=>run({coins:true},async f=>{
-  await loaded(f);await f.page.selectOption('#k_proto','1');await f.page.selectOption('#k_coin',String(id));
-  assert.equal(await f.page.locator('#k_coin option').count(),8);
-  assert.equal(await f.page.locator('#k_proto').inputValue(),'0');assert.equal(await f.page.locator('#k_proto option[value="1"]').isDisabled(),true);
-  await f.page.fill('#k_pool',ticker.toLowerCase()+'.pool.example');await f.page.fill('#k_addr',address);
-  await f.page.click('#save');await f.page.waitForFunction(()=>document.querySelector('#msg').textContent.includes('restarting'));
-  const saved=JSON.parse(f.state.posts[0].body);assert.equal(saved.coin,id);assert.equal(saved.proto,0);assert.equal(saved.addr,address);
- }));
  check('new SHA-256d coin '+ticker+' shows its own name without Bitcoin market data',()=>run({stats:{coin:ticker,coin_name:name}},async f=>{
   await f.page.goto(f.url);await f.page.waitForSelector('#pool-grid .t');
   assert.match(await f.page.locator('#pool-grid').innerText(),new RegExp(ticker));assert.match(await f.page.locator('#pool-grid').innerText(),new RegExp(name));

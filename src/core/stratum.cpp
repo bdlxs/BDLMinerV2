@@ -14,6 +14,7 @@ namespace {
 constexpr uint32_t kIdSubscribe = 1;
 constexpr uint32_t kIdAuthorize = 2;
 constexpr uint32_t kIdSuggest = 3;
+constexpr uint32_t kIdExtranonce = 5;  // 4 is mining.configure
 
 std::string serialize(JsonDocument &doc) {
     std::string out;
@@ -89,6 +90,14 @@ std::string Protocol::subscribe(const char *agent) {
     doc["id"] = kIdSubscribe;
     doc["method"] = "mining.subscribe";
     doc["params"].add(agent);
+    return serialize(doc);
+}
+
+std::string Protocol::extranonceSubscribe() {
+    JsonDocument doc;
+    doc["id"] = kIdExtranonce;
+    doc["method"] = "mining.extranonce.subscribe";
+    doc["params"].to<JsonArray>();
     return serialize(doc);
 }
 
@@ -204,8 +213,9 @@ Event Protocol::handleLine(const char *line) {
             uint32_t mask;
             if (!configureRequested_ || !versionMask_ || !parseHex32(params[0], mask) ||
                 (mask & ~bm1370::kVersionMask)) return invalid("invalid version rolling mask");
-            versionMask_ = mask;
-            if (hasJob_) { job_.versionMask = mask; job_.clean = true; return Event::NewJob; }
+            // Like the configured mask: the coin's protected bits are never rolled.
+            versionMask_ = mask & coin::versionMaskForCoin(miningCoin_);
+            if (hasJob_) { job_.versionMask = versionMask_; job_.clean = true; return Event::NewJob; }
             return Event::None;
         }
         if (!strcmp(method, "mining.set_difficulty")) {
@@ -241,6 +251,9 @@ Event Protocol::handleLine(const char *line) {
         for (size_t i = 0; i < pendingCount_; ++i) if (pending_[i].id == id) { pending = i; break; }
         if (pending == pendingCount_) return Event::None;
     }
+    // Optional and widely unsupported: neither its answer nor its refusal
+    // changes the session (mining.set_extranonce follows when supported).
+    if (id == kIdExtranonce) return Event::None;
     JsonVariant result = doc["result"];
     JsonVariant error = doc["error"];
     bool ok = !result.isNull() && !(result.is<bool>() && !result.as<bool>()) && error.isNull();
@@ -266,7 +279,9 @@ Event Protocol::handleLine(const char *line) {
         if (!configureRequested_) return Event::None;
         uint32_t mask = 0;
         bool rolling = ok && result["version-rolling"].is<bool>() && result["version-rolling"].as<bool>();
-        if (rolling && (!parseHex32(result["version-rolling.mask"], mask) || (mask & ~coin::versionMaskForCoin(miningCoin_))))
+        // The pool may grant every requested BIP320 bit (1fffe000), including
+        // those this coin must keep (LCC POW_TYPE): accept, then drop them.
+        if (rolling && (!parseHex32(result["version-rolling.mask"], mask) || (mask & ~bm1370::kVersionMask)))
             return invalid("invalid configured version mask");
         versionMask_ = rolling ? (mask & coin::versionMaskForCoin(miningCoin_)) : 0;
         if (hasJob_) { job_.versionMask = versionMask_; job_.clean = true; return Event::NewJob; }

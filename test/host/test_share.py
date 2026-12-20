@@ -84,7 +84,11 @@ int main() {
     assert(shareBody(out, 20, 1e6) == 0);
     shareBody(out, sizeof(out), 1e6, nullptr, "bch.example.org", 1);
     assert(strstr(out, R"("coin":"BCH")"));
+    // Scrypt hashrate is not added to the SHA-256d community statistics.
+    assert(!shareBody(out,sizeof(out),1e6,nullptr,nullptr,coin::LTC));
+    assert(!shareBody(out,sizeof(out),1e6,nullptr,nullptr,coin::DOGE));
     for(unsigned id=2;id<coin::Count;++id) {
+        if(coin::algoOf(id)!=coin::SHA256D) continue;
         shareBody(out,sizeof(out),1e6,nullptr,nullptr,id);
         assert(std::string(out).find(std::string("\"coin\":\"")+coin::ticker(id)+"\"")!=std::string::npos);
     }

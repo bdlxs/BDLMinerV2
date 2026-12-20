@@ -73,7 +73,9 @@ bool sameName(const char *a, const char *b) {
 }
 
 size_t shareBody(char *out, size_t size, double hashrate, const char *model, const char *poolHost, unsigned selectedCoin) {
-    if (!coin::valid(selectedCoin)) return 0;
+    // The community statistics add up SHA-256d hashrate: a Scrypt miner (a few
+    // hundred H/s of another algorithm) is left out rather than mixed in.
+    if (!coin::valid(selectedCoin) || coin::algoOf(selectedCoin) != coin::SHA256D) return 0;
     double rounded = hashrate > 0 && std::isfinite(hashrate) ? hashrate : 0;
     if (rounded > 0) {
         double scale = std::pow(10, std::floor(std::log10(rounded)) - 2);

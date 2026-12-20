@@ -21,6 +21,7 @@
 
 #include "board.h"
 #include "core/address.h"
+#include "core/coinbase.h"
 #include "ghupdate.h"
 #include "log.h"
 #include "market.h"
@@ -329,7 +330,15 @@ void buildStats(JsonDocument &j, bool history, bool owner = true) {
     j["address"] = owner ? settings.btcAddress : String();
     j["coin"] = coin::ticker(settings.miningCoin);
     j["coin_name"] = coin::name(settings.miningCoin);
-    j["algorithm"] = "SHA-256d";
+    j["algorithm"] = settings.miningAlgo == coin::SCRYPT ? "Scrypt" : "SHA-256d";
+    {
+        char extranonce1[65];
+        int extranonce2Size = 0;
+        if (minerExtranonce(extranonce1, sizeof(extranonce1), extranonce2Size)) {
+            j["extranonce1"] = extranonce1;
+            j["extranonce2_size"] = extranonce2Size;
+        }
+    }
     j["address_type"] = address::typeName(address::parse(settings.btcAddress.c_str(), settings.miningCoin).type);
     j["lifetime"]["hashes"] = (double)stats.lifetimeHashes;
     j["lifetime"]["shares"] = stats.lifetimeShares;
@@ -489,6 +498,45 @@ void buildStats(JsonDocument &j, bool history, bool owner = true) {
     rust["progress"] = migration.progress;
     rust["request_id"] = migration.installRequest;
     rust["error"] = migration.error;
+}
+
+// The job being mined, its coinbase decoded. It names the payout address, so
+// only the miner's own pages (and local pages without an Origin) read it.
+void handleJob() {
+    String origin = server.header("Origin");
+    if (!ownHost(server.hostHeader()) || !(origin.isEmpty() || webvalidation::originAllowed(origin.c_str(), server.hostHeader().c_str()))) {
+        server.send(403, "text/plain", "Refused");
+        return;
+    }
+    work::Job job;
+    coinbase::Decoded d;
+    if (!minerCurrentJob(job) || !coinbase::decode(job, settings.miningCoin, settings.btcAddress.c_str(), d)) {
+        server.sendHeader("Cache-Control", "no-store");
+        server.send(404, "text/plain", "No job");
+        return;
+    }
+    std::vector<uint8_t> payee;
+    const bool known = address::scriptPubKey(settings.btcAddress.c_str(), settings.miningCoin, payee);
+    JsonDocument j;
+    j["height"] = d.height;
+    j["tag"] = d.tag.c_str();
+    j["extranonce1"] = work::toHex(job.extranonce1.data(), job.extranonce1.size()).c_str();
+    j["extranonce2_size"] = job.extranonce2Size;
+    j["output_count"] = d.outputCount;
+    j["total"] = (double)d.total;
+    j["payout"] = d.paysMe ? "solo" : known ? "pool" : "unknown";
+    JsonArray outputs = j["outputs"].to<JsonArray>();
+    for (const auto &o : d.outputs) {
+        JsonObject e = outputs.add<JsonObject>();
+        e["value"] = (double)o.value;
+        e["address"] = o.address.c_str();
+        e["kind"] = o.kind.c_str();
+        e["mine"] = o.mine;
+    }
+    String body;
+    serializeJson(j, body);
+    server.sendHeader("Cache-Control", "no-store");
+    server.send(200, "application/json", body);
 }
 
 // The other miners' dashboards read this from their own pages (another
@@ -687,6 +735,13 @@ void handleGetSettings() {
     static const char *kTypes[] = {"text", "secret", "number", "decimal", "bool"};
     JsonDocument j;
     j["capabilities"]["ota"] = esp_ota_get_next_update_partition(nullptr) != nullptr;
+#ifdef BOARD_ASIC
+    j["capabilities"]["scrypt"] = false;  // SHA-256 ASIC
+#else
+    j["capabilities"]["scrypt"] = true;
+#endif
+    j["detected_coin"]["ticker"] = coin::ticker(settings.miningCoin);
+    j["detected_coin"]["name"] = coin::name(settings.miningCoin);
     j["capabilities"]["firmware_env"] = FW_ENV;
 #ifdef BOARD_GAMMA601
     j["capabilities"]["display_pages"]=3;
@@ -1119,6 +1174,7 @@ void webStart() {
     server.on("/log", HTTP_GET, []() { sendPage("BDLMiner V2 log", kLogPage, "log"); });
     server.on("/api/stats", HTTP_GET, handleStats);
     server.on("/api/events", HTTP_GET, handleEvents);
+    server.on("/api/job", HTTP_GET, handleJob);
     server.on("/api/history", HTTP_GET, handleHistory);
     server.on("/api/diagnostics", HTTP_GET, handleDiagnostics);
     server.on("/api/pool/diagnostics", HTTP_GET, handlePoolDiagnostics);
