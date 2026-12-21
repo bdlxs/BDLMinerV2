@@ -1,9 +1,9 @@
 # BDLMiner V2
 
 [![Install BDLMinerV2](https://img.shields.io/badge/INSTALL-BDLMinerV2-f7931a?style=for-the-badge&logo=espressif&logoColor=white)](https://miner.bdl-pool.com/flash.html)
-[![Stable v2.6.10](https://img.shields.io/badge/STABLE-v2.6.10-2ea44f?style=for-the-badge)](https://commons.fjord.host/chauvecrane2/BDLMinerV2/releases/tag/v2.6.10)
+[![Stable v2.7.0](https://img.shields.io/badge/STABLE-v2.7.0-2ea44f?style=for-the-badge)](https://commons.fjord.host/chauvecrane2/BDLMinerV2/releases/tag/v2.7.0)
 
-**[Install it from your browser (Chrome / Edge)](https://miner.bdl-pool.com/flash.html)** · **[Stable v2.6.10 release](https://commons.fjord.host/chauvecrane2/BDLMinerV2/releases/tag/v2.6.10)** · [Installation guide](docs/guide.md#install-a-release-no-build-tools)
+**[Install it from your browser (Chrome / Edge)](https://miner.bdl-pool.com/flash.html)** · **[Stable v2.7.0 release](https://commons.fjord.host/chauvecrane2/BDLMinerV2/releases/tag/v2.7.0)** · [Installation guide](docs/guide.md#install-a-release-no-build-tools)
 
 BDLMiner V2 is solo SHA-256d mining firmware for ESP32 boards, plus some experimental ASIC boards. It comes with a local dashboard and a fleet hub you can run on Linux or a Raspberry Pi.
 
@@ -11,7 +11,7 @@ BDLMiner V2 is solo SHA-256d mining firmware for ESP32 boards, plus some experim
 [Website](https://miner.bdl-pool.com/) ·
 [Interactive demos](https://miner.bdl-pool.com/demo.html) ·
 [Statistics](https://miner.bdl-pool.com/stats.html) ·
-**[Stable v2.6.10](https://commons.fjord.host/chauvecrane2/BDLMinerV2/releases/tag/v2.6.10)**
+**[Stable v2.7.0](https://commons.fjord.host/chauvecrane2/BDLMinerV2/releases/tag/v2.7.0)**
 
 You can mine **BTC, BCH, BSV, eCash (XEC), DigiByte SHA-256d (DGB) or Peercoin (PPC, PoW)**. Just pick a pool and a payout address (or pool account) that match the coin. BTC works with Stratum V1 and native Stratum V2; every other coin uses Stratum V1. Make sure your primary and backup pools are both on the right chain. DGB needs a SHA-256d endpoint, and PPC only supports proof-of-work mining. Details are in [Coin and pool setup](docs/mining-coins.md).
 
@@ -56,7 +56,7 @@ Both projects make solo Bitcoin mining easy to try on small ESP32 devices. Pick 
 
 ## Install and update
 
-**Recommended: [install BDLMinerV2 stable v2.6.10 with the Web Flasher](https://miner.bdl-pool.com/flash.html).** Please don't use the old v1.x releases for a new V2 install.
+**Recommended: [install BDLMinerV2 stable v2.7.0 with the Web Flasher](https://miner.bdl-pool.com/flash.html).** Please don't use the old v1.x releases for a new V2 install.
 
 1. Open the **[Flasher](https://miner.bdl-pool.com/flash.html)** in Chrome or Edge on a computer. Plug in your board with a data USB cable and hit **Flash**. **The first installation erases the board**, and if you have an ASIC board, read its guide first.
 2. Join the **`BDLMinerV2-XXXX`** Wi-Fi network (password **`MineYourCoins`**) and open **http://192.168.4.1**. Set up your Wi-Fi, the coin you want to mine, a matching pool and your payout address or pool account.
@@ -86,7 +86,7 @@ Already installed? Use the automatic signed updates, or upload the matching `<bo
 - [My miners remotely](https://miner.bdl-pool.com/remote.html) · [Setup](docs/remote-access.md) / [Français](docs/remote-access.fr.md)
 - [Troubleshooting FAQ](https://miner.bdl-pool.com/faq.html) · [Shares explained](docs/guide.md#pool-shares-and-local-records)
 - [Coin and pool setup](docs/mining-coins.md)
-- [Stable v2.6.10 release notes](docs/releases/v2.6.10.md) / [Français](docs/releases/v2.6.10.fr.md) · [All releases](https://commons.fjord.host/chauvecrane2/BDLMinerV2/releases)
+- [Stable v2.7.0 release notes](docs/releases/v2.7.0.md) / [Français](docs/releases/v2.7.0.fr.md) · [All releases](https://commons.fjord.host/chauvecrane2/BDLMinerV2/releases)
 - [Build from source](docs/development.md) · [Contribute](CONTRIBUTING.md) · [Security](SECURITY.md)
 
 ### Pools for ESP32
