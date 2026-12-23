@@ -593,7 +593,8 @@ fn main() -> anyhow::Result<()> {
             for (i, &core) in cores.iter().enumerate() {
                 // Named by core, as in the dual build, so that per-worker
                 // figures compare across the V17.0 modes.
-                let on_core1 = matches!(core, Core::Core1);
+                // Single-core chips (ESP32-S2, ESP32-C3) have no `Core::Core1`.
+                let on_core1 = !matches!(core, Core::Core0);
                 let kind = if on_core1 { "scrypt0" } else { "scrypt1" };
 
                 // V17.3: a lookup-gap work area in internal SRAM when this
