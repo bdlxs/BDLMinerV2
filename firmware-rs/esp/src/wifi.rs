@@ -24,7 +24,7 @@ pub const PORTAL_ADDRESS: Ipv4Addr = Ipv4Addr::new(192, 168, 4, 1);
 /// router is 192.168.71.1 and hands out 8.8.8.8 as DNS server: phones then
 /// never ask the portal's DNS, and the portal does not open by itself.
 pub fn driver(
-    modem: Modem,
+    modem: Modem<'static>,
     sysloop: EspSystemEventLoop,
     nvs: EspDefaultNvsPartition,
 ) -> Result<EspWifi<'static>, EspError> {

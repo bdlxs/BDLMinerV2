@@ -420,7 +420,7 @@ fn spawn_pinned(
     f: impl FnOnce() + Send + 'static,
 ) -> bool {
     let config = ThreadSpawnConfiguration {
-        name: Some(name),
+        name: std::ffi::CStr::from_bytes_with_nul(name).ok(),
         stack_size: stack,
         priority,
         pin_to_core: Some(core),
