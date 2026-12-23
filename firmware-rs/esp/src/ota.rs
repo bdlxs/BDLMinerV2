@@ -152,9 +152,9 @@ pub fn begin_trial(app: &App) {
     // the firmware, unless it keeps happening.
     let mut cut = last_was_cut;
     if fresh {
-        use esp_idf_svc::sys::esp_reset_reason_t_ESP_RST_POWERON as ESP_RESET_REASON_T_ESP_RST_POWERON;
-        use esp_idf_svc::sys::esp_reset_reason_t_ESP_RST_EXT as ESP_RESET_REASON_T_ESP_RST_EXT;
         use esp_idf_svc::sys::esp_reset_reason_t_ESP_RST_BROWNOUT as ESP_RESET_REASON_T_ESP_RST_BROWNOUT;
+        use esp_idf_svc::sys::esp_reset_reason_t_ESP_RST_EXT as ESP_RESET_REASON_T_ESP_RST_EXT;
+        use esp_idf_svc::sys::esp_reset_reason_t_ESP_RST_POWERON as ESP_RESET_REASON_T_ESP_RST_POWERON;
         let reason = unsafe { esp_reset_reason() };
         cut = matches!(
             reason,

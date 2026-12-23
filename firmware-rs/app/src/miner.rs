@@ -1417,7 +1417,10 @@ impl Drop for ForeignScratch {
 enum ScratchStorage {
     /// Global allocator (PSRAM on an ESP32 with SPIRAM malloc), aligned to
     /// 32 bytes by an offset.
-    Heap { words: Vec<u32>, offset: usize },
+    Heap {
+        words: Vec<u32>,
+        offset: usize,
+    },
     Foreign(ForeignScratch),
 }
 
@@ -1453,19 +1456,11 @@ impl ScryptEngine {
         scratch.resize(words, 0);
 
         let addr = scratch.as_ptr() as usize;
-        let offset =
-            ((ALIGN - (addr & (ALIGN - 1))) & (ALIGN - 1)) / 4;
+        let offset = ((ALIGN - (addr & (ALIGN - 1))) & (ALIGN - 1)) / 4;
 
-        debug_assert_eq!(
-            scratch[offset..].as_ptr() as usize % ALIGN,
-            0
-        );
+        debug_assert_eq!(scratch[offset..].as_ptr() as usize % ALIGN, 0);
 
-        Ok(Self {
-            storage: ScratchStorage::Heap { words: scratch, offset },
-            gap_log2,
-            last_cycles: None,
-        })
+        Ok(Self { storage: ScratchStorage::Heap { words: scratch, offset }, gap_log2, last_cycles: None })
     }
 
     /// V17.3: an engine on a work area lent by the platform, keeping one
@@ -1477,11 +1472,7 @@ impl ScryptEngine {
         if scratch.words < scrypt::scratch_words_for_gap(gap_log2) {
             return Err("scratch too small");
         }
-        Ok(Self {
-            storage: ScratchStorage::Foreign(scratch),
-            gap_log2,
-            last_cycles: None,
-        })
+        Ok(Self { storage: ScratchStorage::Foreign(scratch), gap_log2, last_cycles: None })
     }
 
     /// The words the hashes use.
@@ -1493,7 +1484,6 @@ impl ScryptEngine {
         }
     }
 }
-
 
 impl ScryptEngine {
     /// Address of the aligned work area (diagnostics: SRAM or PSRAM).
@@ -1710,7 +1700,6 @@ mod tests {
         assert!(at == 1_800_000_000 && back.len() == 5 && back[4].hashrate == 4.0);
     }
 }
-
 
 #[cfg(target_arch = "xtensa")]
 impl ScryptEngine {

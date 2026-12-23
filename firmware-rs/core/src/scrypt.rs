@@ -27,9 +27,7 @@ impl HmacSha256 {
         let mut block = [0u8; 64];
 
         if key.len() > 64 {
-            block[..32].copy_from_slice(
-                &crate::sha256::sha256(key)
-            );
+            block[..32].copy_from_slice(&crate::sha256::sha256(key));
         } else {
             block[..key.len()].copy_from_slice(key);
         }
@@ -68,7 +66,6 @@ fn pbkdf2_one(password: &[u8], salt: &[u8], out: &mut [u8]) {
     HmacSha256::new(password).pbkdf2_one(salt, out);
 }
 
-
 // Native Xtensa rotation, portable fallback on other CPUs.
 #[inline(always)]
 fn scrypt_rotate<const N: u32>(value: u32) -> u32 {
@@ -98,25 +95,15 @@ fn scrypt_rotate<const N: u32>(value: u32) -> u32 {
     }
 }
 
-
 #[cfg(target_arch = "xtensa")]
-core::arch::global_asm!(
-    include_str!("salsa8_xtensa.S"),
-    options(raw)
-);
+core::arch::global_asm!(include_str!("salsa8_xtensa.S"), options(raw));
 
 #[cfg(target_arch = "xtensa")]
 extern "C" {
     fn bdl_salsa8_xtensa(block: *mut u32);
     fn bdl_blockmix_xtensa(block: *mut u32);
-    fn bdl_romix_fill_xtensa(
-        block: *mut u32,
-        destination: *mut u32,
-    );
-    fn bdl_romix_random_xtensa(
-        block: *mut u32,
-        source: *const u32,
-    );
+    fn bdl_romix_fill_xtensa(block: *mut u32, destination: *mut u32);
+    fn bdl_romix_random_xtensa(block: *mut u32, source: *const u32);
 }
 
 #[cfg(target_arch = "xtensa")]
@@ -423,7 +410,6 @@ fn salsa8(block: &mut [u32; 16]) {
         }
         x10 ^= r0;
         x15 ^= r1;
-
     }
 
     #[cfg(not(target_arch = "xtensa"))]
@@ -467,7 +453,6 @@ fn salsa8(block: &mut [u32; 16]) {
         x13 ^= scrypt_rotate::<9>(x12.wrapping_add(x15));
         x14 ^= scrypt_rotate::<13>(x13.wrapping_add(x12));
         x15 ^= scrypt_rotate::<18>(x14.wrapping_add(x13));
-
     }
 
     block[0] = block[0].wrapping_add(x0);
@@ -519,15 +504,9 @@ fn block_mix(b: &mut [u32; BLOCK_WORDS]) {
     salsa8(hi);
 }
 
-
-
-
 /// Save the current ROMix block, then apply BlockMix.
 #[inline]
-fn romix_fill(
-    x: &mut [u32; BLOCK_WORDS],
-    slot: &mut [u32],
-) {
+fn romix_fill(x: &mut [u32; BLOCK_WORDS], slot: &mut [u32]) {
     assert_eq!(slot.len(), BLOCK_WORDS);
 
     #[cfg(target_arch = "xtensa")]
@@ -535,10 +514,7 @@ fn romix_fill(
         // SAFETY: both buffers contain 32 aligned words.
         // The two mutable buffers do not overlap.
         unsafe {
-            bdl_romix_fill_xtensa(
-                x.as_mut_ptr(),
-                slot.as_mut_ptr(),
-            );
+            bdl_romix_fill_xtensa(x.as_mut_ptr(), slot.as_mut_ptr());
         }
     }
 
@@ -551,19 +527,13 @@ fn romix_fill(
 
 /// XOR a ROMix scratchpad block, then apply BlockMix.
 #[inline]
-fn romix_random(
-    x: &mut [u32; BLOCK_WORDS],
-    v: &[u32; BLOCK_WORDS],
-) {
+fn romix_random(x: &mut [u32; BLOCK_WORDS], v: &[u32; BLOCK_WORDS]) {
     #[cfg(target_arch = "xtensa")]
     {
         // SAFETY: both arrays contain 32 aligned words.
         // The mutable destination and source do not overlap.
         unsafe {
-            bdl_romix_random_xtensa(
-                x.as_mut_ptr(),
-                v.as_ptr(),
-            );
+            bdl_romix_random_xtensa(x.as_mut_ptr(), v.as_ptr());
         }
     }
 
@@ -620,10 +590,7 @@ fn romix_random_blocks(x: &mut [u32; BLOCK_WORDS], scratch: &[u32], n: usize) {
         let j = (x[16] as usize) & mask;
         let offset = j * BLOCK_WORDS;
 
-        let v: &[u32; BLOCK_WORDS] =
-            scratch[offset..offset + BLOCK_WORDS]
-                .try_into()
-                .unwrap();
+        let v: &[u32; BLOCK_WORDS] = scratch[offset..offset + BLOCK_WORDS].try_into().unwrap();
 
         romix_random(x, v);
     }
@@ -724,10 +691,7 @@ fn romix_random_gap(x: &mut [u32; BLOCK_WORDS], scratch: &[u32], n: usize, gap_l
         let j = (x[16] as usize) & mask;
         let offset = (j >> gap_log2) * BLOCK_WORDS;
 
-        let kept: &[u32; BLOCK_WORDS] =
-            scratch[offset..offset + BLOCK_WORDS]
-                .try_into()
-                .unwrap();
+        let kept: &[u32; BLOCK_WORDS] = scratch[offset..offset + BLOCK_WORDS].try_into().unwrap();
 
         let steps = j & below;
         if steps == 0 {
@@ -745,14 +709,7 @@ fn romix_random_gap(x: &mut [u32; BLOCK_WORDS], scratch: &[u32], n: usize, gap_l
 /// scrypt with r = 1 and p = 1 keeping one ROMix block in `1 << gap_log2`
 /// (time-memory trade-off; the output is exactly [`scrypt`]'s). `scratch`
 /// must hold at least `(32 << log_n) >> gap_log2` words; gap 0 is [`scrypt`].
-pub fn scrypt_gap(
-    password: &[u8],
-    salt: &[u8],
-    log_n: u32,
-    gap_log2: u32,
-    scratch: &mut [u32],
-    out: &mut [u8],
-) {
+pub fn scrypt_gap(password: &[u8], salt: &[u8], log_n: u32, gap_log2: u32, scratch: &mut [u32], out: &mut [u8]) {
     if gap_log2 == 0 {
         scrypt(password, salt, log_n, scratch, out);
         return;
@@ -787,11 +744,7 @@ pub fn scrypt_pow_gap(header: &[u8; 80], scratch: &mut [u32], gap_log2: u32) -> 
 }
 
 /// [`scrypt_pow_phases`] with a lookup gap (0: plain ROMix).
-pub fn scrypt_pow_phases_gap(
-    header: &[u8; 80],
-    scratch: &mut [u32],
-    gap_log2: u32,
-) -> ([u8; 32], PhaseCycles) {
+pub fn scrypt_pow_phases_gap(header: &[u8; 80], scratch: &mut [u32], gap_log2: u32) -> ([u8; 32], PhaseCycles) {
     if gap_log2 == 0 {
         return scrypt_pow_phases(header, scratch);
     }
@@ -846,8 +799,6 @@ pub fn cycle_counter() -> u32 {
     }
 }
 
-
-
 // Xtensa V9: startup-only performance profiling.
 #[cfg(target_arch = "xtensa")]
 #[inline(always)]
@@ -887,8 +838,7 @@ pub fn profile_cycles(scratch: &mut [u32]) -> [u32; 7] {
         salsa8(black_box(&mut salsa_block));
     }
 
-    let salsa_cycles = read_ccount()
-        .wrapping_sub(t0) / RUNS;
+    let salsa_cycles = read_ccount().wrapping_sub(t0) / RUNS;
 
     let t0 = read_ccount();
 
@@ -896,8 +846,7 @@ pub fn profile_cycles(scratch: &mut [u32]) -> [u32; 7] {
         block_mix(black_box(&mut mix_block));
     }
 
-    let blockmix_cycles = read_ccount()
-        .wrapping_sub(t0) / RUNS;
+    let blockmix_cycles = read_ccount().wrapping_sub(t0) / RUNS;
 
     let header = black_box([0x42u8; 80]);
     let mut bytes = [0u8; 128];
@@ -908,17 +857,12 @@ pub fn profile_cycles(scratch: &mut [u32]) -> [u32; 7] {
     let hmac = HmacSha256::new(&header);
     hmac.pbkdf2_one(&header, &mut bytes);
 
-    let initial_cycles = read_ccount()
-        .wrapping_sub(t0);
+    let initial_cycles = read_ccount().wrapping_sub(t0);
 
     let mut x = [0u32; BLOCK_WORDS];
 
-    for (word, chunk) in x.iter_mut()
-        .zip(bytes.chunks_exact(4))
-    {
-        *word = u32::from_le_bytes(
-            chunk.try_into().unwrap()
-        );
+    for (word, chunk) in x.iter_mut().zip(bytes.chunks_exact(4)) {
+        *word = u32::from_le_bytes(chunk.try_into().unwrap());
     }
 
     let scratch = &mut scratch[..SCRATCH_WORDS];
@@ -929,8 +873,7 @@ pub fn profile_cycles(scratch: &mut [u32]) -> [u32; 7] {
         romix_fill(&mut x, slot);
     }
 
-    let fill_cycles = read_ccount()
-        .wrapping_sub(t0);
+    let fill_cycles = read_ccount().wrapping_sub(t0);
 
     let n = 1usize << LOG_N;
     let mask = n - 1;
@@ -941,22 +884,16 @@ pub fn profile_cycles(scratch: &mut [u32]) -> [u32; 7] {
         let j = (x[16] as usize) & mask;
         let offset = j * BLOCK_WORDS;
 
-        let v: &[u32; BLOCK_WORDS] =
-            scratch[offset..offset + BLOCK_WORDS]
-                .try_into()
-                .unwrap();
+        let v: &[u32; BLOCK_WORDS] = scratch[offset..offset + BLOCK_WORDS].try_into().unwrap();
 
         romix_random(&mut x, v);
     }
 
-    let random_cycles = read_ccount()
-        .wrapping_sub(t0);
+    let random_cycles = read_ccount().wrapping_sub(t0);
 
     let t0 = read_ccount();
 
-    for (chunk, word) in bytes.chunks_exact_mut(4)
-        .zip(x)
-    {
+    for (chunk, word) in bytes.chunks_exact_mut(4).zip(x) {
         chunk.copy_from_slice(&word.to_le_bytes());
     }
 
@@ -964,26 +901,16 @@ pub fn profile_cycles(scratch: &mut [u32]) -> [u32; 7] {
 
     black_box(out);
 
-    let final_cycles = read_ccount()
-        .wrapping_sub(t0);
+    let final_cycles = read_ccount().wrapping_sub(t0);
 
     let t0 = read_ccount();
 
     let hash = scrypt_pow(&header, scratch);
     black_box(hash);
 
-    let total_cycles = read_ccount()
-        .wrapping_sub(t0);
+    let total_cycles = read_ccount().wrapping_sub(t0);
 
-    [
-        salsa_cycles,
-        blockmix_cycles,
-        initial_cycles,
-        fill_cycles,
-        random_cycles,
-        final_cycles,
-        total_cycles,
-    ]
+    [salsa_cycles, blockmix_cycles, initial_cycles, fill_cycles, random_cycles, final_cycles, total_cycles]
 }
 
 /// Runtime cryptographic validation before starting Scrypt mining.
@@ -1015,29 +942,32 @@ pub fn self_test_gap(scratch: &mut [u32], gap_log2: u32) -> Result<(), &'static 
             return Err("native rotations");
         }
 
-        value = value.wrapping_mul(1664525)
-            .wrapping_add(1013904223);
+        value = value.wrapping_mul(1664525).wrapping_add(1013904223);
     }
 
     // Salsa20/8 RFC7914.
-    let input: [u8; 64] = [0x7e, 0x87, 0x9a, 0x21, 0x4f, 0x3e, 0xc9, 0x86, 0x7c, 0xa9, 0x40, 0xe6, 0x41, 0x71, 0x8f, 0x26, 0xba, 0xee, 0x55, 0x5b, 0x8c, 0x61, 0xc1, 0xb5, 0x0d, 0xf8, 0x46, 0x11, 0x6d, 0xcd, 0x3b, 0x1d, 0xee, 0x24, 0xf3, 0x19, 0xdf, 0x9b, 0x3d, 0x85, 0x14, 0x12, 0x1e, 0x4b, 0x5a, 0xc5, 0xaa, 0x32, 0x76, 0x02, 0x1d, 0x29, 0x09, 0xc7, 0x48, 0x29, 0xed, 0xeb, 0xc6, 0x8d, 0xb8, 0xb8, 0xc2, 0x5e];
-    let expected: [u8; 64] = [0xa4, 0x1f, 0x85, 0x9c, 0x66, 0x08, 0xcc, 0x99, 0x3b, 0x81, 0xca, 0xcb, 0x02, 0x0c, 0xef, 0x05, 0x04, 0x4b, 0x21, 0x81, 0xa2, 0xfd, 0x33, 0x7d, 0xfd, 0x7b, 0x1c, 0x63, 0x96, 0x68, 0x2f, 0x29, 0xb4, 0x39, 0x31, 0x68, 0xe3, 0xc9, 0xe6, 0xbc, 0xfe, 0x6b, 0xc5, 0xb7, 0xa0, 0x6d, 0x96, 0xba, 0xe4, 0x24, 0xcc, 0x10, 0x2c, 0x91, 0x74, 0x5c, 0x24, 0xad, 0x67, 0x3d, 0xc7, 0x61, 0x8f, 0x81];
+    let input: [u8; 64] = [
+        0x7e, 0x87, 0x9a, 0x21, 0x4f, 0x3e, 0xc9, 0x86, 0x7c, 0xa9, 0x40, 0xe6, 0x41, 0x71, 0x8f, 0x26, 0xba, 0xee,
+        0x55, 0x5b, 0x8c, 0x61, 0xc1, 0xb5, 0x0d, 0xf8, 0x46, 0x11, 0x6d, 0xcd, 0x3b, 0x1d, 0xee, 0x24, 0xf3, 0x19,
+        0xdf, 0x9b, 0x3d, 0x85, 0x14, 0x12, 0x1e, 0x4b, 0x5a, 0xc5, 0xaa, 0x32, 0x76, 0x02, 0x1d, 0x29, 0x09, 0xc7,
+        0x48, 0x29, 0xed, 0xeb, 0xc6, 0x8d, 0xb8, 0xb8, 0xc2, 0x5e,
+    ];
+    let expected: [u8; 64] = [
+        0xa4, 0x1f, 0x85, 0x9c, 0x66, 0x08, 0xcc, 0x99, 0x3b, 0x81, 0xca, 0xcb, 0x02, 0x0c, 0xef, 0x05, 0x04, 0x4b,
+        0x21, 0x81, 0xa2, 0xfd, 0x33, 0x7d, 0xfd, 0x7b, 0x1c, 0x63, 0x96, 0x68, 0x2f, 0x29, 0xb4, 0x39, 0x31, 0x68,
+        0xe3, 0xc9, 0xe6, 0xbc, 0xfe, 0x6b, 0xc5, 0xb7, 0xa0, 0x6d, 0x96, 0xba, 0xe4, 0x24, 0xcc, 0x10, 0x2c, 0x91,
+        0x74, 0x5c, 0x24, 0xad, 0x67, 0x3d, 0xc7, 0x61, 0x8f, 0x81,
+    ];
 
     let mut block = [0u32; 16];
 
-    for (word, chunk) in block.iter_mut()
-        .zip(input.chunks_exact(4))
-    {
-        *word = u32::from_le_bytes(
-            chunk.try_into().unwrap()
-        );
+    for (word, chunk) in block.iter_mut().zip(input.chunks_exact(4)) {
+        *word = u32::from_le_bytes(chunk.try_into().unwrap());
     }
 
     salsa8(&mut block);
 
-    for (word, chunk) in block.iter()
-        .zip(expected.chunks_exact(4))
-    {
+    for (word, chunk) in block.iter().zip(expected.chunks_exact(4)) {
         if word.to_le_bytes() != chunk {
             return Err("Salsa20/8 RFC7914");
         }
@@ -1048,31 +978,40 @@ pub fn self_test_gap(scratch: &mut [u32], gap_log2: u32) -> Result<(), &'static 
 
     scrypt_gap(b"", b"", 4, gap_log2, scratch, &mut out);
 
-    if out != [0x77, 0xd6, 0x57, 0x62, 0x38, 0x65, 0x7b, 0x20, 0x3b, 0x19, 0xca, 0x42, 0xc1, 0x8a, 0x04, 0x97, 0xf1, 0x6b, 0x48, 0x44, 0xe3, 0x07, 0x4a, 0xe8, 0xdf, 0xdf, 0xfa, 0x3f, 0xed, 0xe2, 0x14, 0x42, 0xfc, 0xd0, 0x06, 0x9d, 0xed, 0x09, 0x48, 0xf8, 0x32, 0x6a, 0x75, 0x3a, 0x0f, 0xc8, 0x1f, 0x17, 0xe8, 0xd3, 0xe0, 0xfb, 0x2e, 0x0d, 0x36, 0x28, 0xcf, 0x35, 0xe2, 0x0c, 0x38, 0xd1, 0x89, 0x06] {
+    if out
+        != [
+            0x77, 0xd6, 0x57, 0x62, 0x38, 0x65, 0x7b, 0x20, 0x3b, 0x19, 0xca, 0x42, 0xc1, 0x8a, 0x04, 0x97, 0xf1, 0x6b,
+            0x48, 0x44, 0xe3, 0x07, 0x4a, 0xe8, 0xdf, 0xdf, 0xfa, 0x3f, 0xed, 0xe2, 0x14, 0x42, 0xfc, 0xd0, 0x06, 0x9d,
+            0xed, 0x09, 0x48, 0xf8, 0x32, 0x6a, 0x75, 0x3a, 0x0f, 0xc8, 0x1f, 0x17, 0xe8, 0xd3, 0xe0, 0xfb, 0x2e, 0x0d,
+            0x36, 0x28, 0xcf, 0x35, 0xe2, 0x0c, 0x38, 0xd1, 0x89, 0x06,
+        ]
+    {
         return Err("Scrypt RFC7914");
     }
 
     // Litecoin genesis, full N=1024.
     let mut header = [0u8; 80];
-    let mut merkle: [u8; 32] = [0x97, 0xdd, 0xfb, 0xba, 0xe6, 0xbe, 0x97, 0xfd, 0x6c, 0xdf, 0x3e, 0x7c, 0xa1, 0x32, 0x32, 0xa3, 0xaf, 0xff, 0x23, 0x53, 0xe2, 0x9b, 0xad, 0xfa, 0xb7, 0xf7, 0x30, 0x11, 0xed, 0xd4, 0xce, 0xd9];
+    let mut merkle: [u8; 32] = [
+        0x97, 0xdd, 0xfb, 0xba, 0xe6, 0xbe, 0x97, 0xfd, 0x6c, 0xdf, 0x3e, 0x7c, 0xa1, 0x32, 0x32, 0xa3, 0xaf, 0xff,
+        0x23, 0x53, 0xe2, 0x9b, 0xad, 0xfa, 0xb7, 0xf7, 0x30, 0x11, 0xed, 0xd4, 0xce, 0xd9,
+    ];
     merkle.reverse();
 
     header[..4].copy_from_slice(&1u32.to_le_bytes());
     header[36..68].copy_from_slice(&merkle);
-    header[68..72].copy_from_slice(
-        &1317972665u32.to_le_bytes()
-    );
-    header[72..76].copy_from_slice(
-        &0x1e0ffff0u32.to_le_bytes()
-    );
-    header[76..80].copy_from_slice(
-        &2084524493u32.to_le_bytes()
-    );
+    header[68..72].copy_from_slice(&1317972665u32.to_le_bytes());
+    header[72..76].copy_from_slice(&0x1e0ffff0u32.to_le_bytes());
+    header[76..80].copy_from_slice(&2084524493u32.to_le_bytes());
 
     let mut hash = scrypt_pow_gap(&header, scratch, gap_log2);
     hash.reverse();
 
-    if hash != [0x00, 0x00, 0x05, 0x0c, 0x34, 0xa6, 0x4b, 0x41, 0x5b, 0x6b, 0x15, 0xb3, 0x7f, 0x22, 0x16, 0x63, 0x4b, 0x5b, 0x16, 0x69, 0xcb, 0x9a, 0x2e, 0x38, 0xd7, 0x6f, 0x72, 0x13, 0xb0, 0x67, 0x1e, 0x00] {
+    if hash
+        != [
+            0x00, 0x00, 0x05, 0x0c, 0x34, 0xa6, 0x4b, 0x41, 0x5b, 0x6b, 0x15, 0xb3, 0x7f, 0x22, 0x16, 0x63, 0x4b, 0x5b,
+            0x16, 0x69, 0xcb, 0x9a, 0x2e, 0x38, 0xd7, 0x6f, 0x72, 0x13, 0xb0, 0x67, 0x1e, 0x00,
+        ]
+    {
         return Err("Litecoin genesis PoW");
     }
 
@@ -1142,7 +1081,6 @@ mod tests {
         let mut scratch = vec![0u32; SCRATCH_WORDS];
         assert_eq!(self_test(&mut scratch), Ok(()));
     }
-
 
     fn hex(bytes: &[u8]) -> String {
         bytes.iter().map(|b| format!("{b:02x}")).collect()

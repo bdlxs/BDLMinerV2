@@ -1124,7 +1124,6 @@ mod engine {
         check: MidState,
     }
 
-
     pub fn prepare(job: &mut Job, header: &[u8; 80]) {
         for i in 0..20 {
             job.words[i] = u32::from_be_bytes([header[4 * i], header[4 * i + 1], header[4 * i + 2], header[4 * i + 3]]);

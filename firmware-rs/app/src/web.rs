@@ -139,7 +139,8 @@ fn asset(mime: &'static str, data: &'static [u8]) -> Response {
 }
 
 fn manifest() -> Response {
-    Response::new(200, "application/manifest+json", MANIFEST).header("Cache-Control", "public, max-age=31536000, immutable")
+    Response::new(200, "application/manifest+json", MANIFEST)
+        .header("Cache-Control", "public, max-age=31536000, immutable")
 }
 
 const ACCENTS: [&str; 5] = ["#f7931a", "#38d07a", "#3b9cf6", "#a66bf5", "#ec5aa0"];

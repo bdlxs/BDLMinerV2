@@ -69,8 +69,9 @@ fn network_list(networks: &[captive::Network]) -> String {
 fn coin_options(selected: u8) -> String {
     Coin::ALL
         .iter()
-        .filter(|c| !cfg!(any(feature = "gamma601", feature = "nerdnos"))
-            || c.algo() == bdlminer_core::work::Algo::Sha256d)
+        .filter(|c| {
+            !cfg!(any(feature = "gamma601", feature = "nerdnos")) || c.algo() == bdlminer_core::work::Algo::Sha256d
+        })
         .map(|c| {
             let id = c.id();
             let mark = if id == selected { " selected" } else { "" };

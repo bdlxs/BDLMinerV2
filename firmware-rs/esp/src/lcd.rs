@@ -358,7 +358,6 @@ impl Lcd {
         self.command(CMD_MADCTL, &[MADCTL[r as usize] | MAD_BGR]);
     }
 
-
     fn window(&self, x: i32, y: i32, w: i32, h: i32) {
         let (xs, xe) = ((x + self.colstart) as u16, (x + w - 1 + self.colstart) as u16);
         let (ys, ye) = ((y + self.rowstart) as u16, (y + h - 1 + self.rowstart) as u16);

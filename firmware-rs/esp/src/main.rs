@@ -587,9 +587,7 @@ fn main() -> anyhow::Result<()> {
                 }
             ));
             if SCRYPT_STAGGER_MS != 0 {
-                app.log(&format!(
-                    "[scrypt] V17.1 start stagger: {SCRYPT_STAGGER_MS} ms (experimental build)"
-                ));
+                app.log(&format!("[scrypt] V17.1 start stagger: {SCRYPT_STAGGER_MS} ms (experimental build)"));
             }
 
             for (i, &core) in cores.iter().enumerate() {
@@ -602,11 +600,7 @@ fn main() -> anyhow::Result<()> {
                 // build asks for one and the heap can spare it; otherwise
                 // the full 128 KiB from the heap (PSRAM), as before.
                 let gap = if on_core1 { SCRYPT_SRAM_GAP_CORE1 } else { SCRYPT_SRAM_GAP_CORE0 };
-                let sram = if gap != 0 {
-                    sram_scrypt_engine(&app, kind, gap, cores.len() - i)
-                } else {
-                    None
-                };
+                let sram = if gap != 0 { sram_scrypt_engine(&app, kind, gap, cores.len() - i) } else { None };
                 let mut hasher = match sram {
                     Some(hasher) => hasher,
                     None => match ScryptEngine::try_new() {
@@ -631,9 +625,7 @@ fn main() -> anyhow::Result<()> {
                         app.log("[scrypt] Litecoin genesis PoW: PASS");
                     }
                     Err(reason) => {
-                        app.log(&format!(
-                            "[scrypt] SELF-TEST FAILED: {reason}"
-                        ));
+                        app.log(&format!("[scrypt] SELF-TEST FAILED: {reason}"));
                         app.log("[miner] Scrypt mining disabled");
                         break;
                     }
@@ -655,8 +647,7 @@ fn main() -> anyhow::Result<()> {
                             let mut p = [0u32; 7];
 
                             for metric in 0..7 {
-                                let mut values =
-                                    samples.map(|sample| sample[metric]);
+                                let mut values = samples.map(|sample| sample[metric]);
 
                                 values.sort_unstable();
 
@@ -664,9 +655,7 @@ fn main() -> anyhow::Result<()> {
 
                                 app.log(&format!(
                                     "[profile] metric {metric}: min={} median={} max={}",
-                                    values[0],
-                                    values[3],
-                                    values[6]
+                                    values[0], values[3], values[6]
                                 ));
                             }
 
@@ -680,12 +669,8 @@ fn main() -> anyhow::Result<()> {
                                 "Scrypt total",
                             ];
 
-                            for (label, cycles) in
-                                labels.iter().zip(p)
-                            {
-                                app.log(&format!(
-                                    "[profile] {label}: {cycles} cycles"
-                                ));
+                            for (label, cycles) in labels.iter().zip(p) {
+                                app.log(&format!("[profile] {label}: {cycles} cycles"));
                             }
 
                             app.log("[profile] Complete");
@@ -700,16 +685,9 @@ fn main() -> anyhow::Result<()> {
                 let miner = app.miner.clone();
                 let hasher_addr = hasher.scratch_addr();
 
-                let options = WorkerOptions {
-                    owns_core: false,
-                    pause: Duration::from_millis(1),
-                };
+                let options = WorkerOptions { owns_core: false, pause: Duration::from_millis(1) };
 
-                let name: &'static [u8] = if on_core1 {
-                    b"scrypt0\0"
-                } else {
-                    b"scrypt1\0"
-                };
+                let name: &'static [u8] = if on_core1 { b"scrypt0\0" } else { b"scrypt1\0" };
 
                 // V17.1: the second worker starts SCRYPT_STAGGER_MS later.
                 let stagger = Duration::from_millis((SCRYPT_STAGGER_MS * i as u32) as u64);
@@ -723,10 +701,7 @@ fn main() -> anyhow::Result<()> {
                     }
                     run_worker(&miner, engine, &mut hasher, options);
                 }) {
-                    app.log(&format!(
-                        "[miner] {kind} started on {core:?} ({area} at {:p})",
-                        hasher_addr as *const u8
-                    ));
+                    app.log(&format!("[miner] {kind} started on {core:?} ({area} at {:p})", hasher_addr as *const u8));
                     app.log(&format!("[mem] {}", system::memory()));
                 } else {
                     app.log(&format!("[miner] {kind} task could not start"));
@@ -734,41 +709,41 @@ fn main() -> anyhow::Result<()> {
                 }
             }
         } else {
-        let caps = {
-            let app = app.clone();
-            hwsha::init(move |line| app.log(line))
-        };
-        // Single-core chips (ESP32-S2, ESP32-C3): one miner, next to WiFi.
-        #[cfg(any(esp32, esp32s3))]
-        let cores: &[Core] = &[Core::Core1, Core::Core0];
-        #[cfg(not(any(esp32, esp32s3)))]
-        let cores: &[Core] = &[Core::Core0];
-        for (i, &core) in cores.iter().enumerate() {
-            let hardware = caps.hardware && i == 0;
-            let kind = if hardware { "hw" } else { "sw" };
-            let Some(engine) = app.miner.register_engine(kind) else { break };
-            // Original ESP32: a second work hashed in the idle cycles of the
-            // hardware loop, counted as its own engine.
-            let fill = if hardware && caps.fill { app.miner.register_engine("fill") } else { None };
-            let miner = app.miner.clone();
-            // On a single core the network needs the CPU more than any miner.
-            let owns_core = hardware && cores.len() > 1;
-            // A real sleep (one tick): the idle task and lower priorities run.
-            let options = WorkerOptions { owns_core, pause: Duration::from_millis(1) };
-            let name: &'static [u8] = if i == 0 { b"miner0\0" } else { b"miner1\0" };
-            let priority = if owns_core { 19 } else { 1 };
-            spawn_pinned(name, core, priority, 8 * 1024, move || {
-                if hardware {
-                    run_worker(&miner, engine, &mut hwsha::HardwareEngine::new(fill), options);
-                } else {
-                    run_worker(&miner, engine, &mut hwsha::SoftwareEngine, options);
+            let caps = {
+                let app = app.clone();
+                hwsha::init(move |line| app.log(line))
+            };
+            // Single-core chips (ESP32-S2, ESP32-C3): one miner, next to WiFi.
+            #[cfg(any(esp32, esp32s3))]
+            let cores: &[Core] = &[Core::Core1, Core::Core0];
+            #[cfg(not(any(esp32, esp32s3)))]
+            let cores: &[Core] = &[Core::Core0];
+            for (i, &core) in cores.iter().enumerate() {
+                let hardware = caps.hardware && i == 0;
+                let kind = if hardware { "hw" } else { "sw" };
+                let Some(engine) = app.miner.register_engine(kind) else { break };
+                // Original ESP32: a second work hashed in the idle cycles of the
+                // hardware loop, counted as its own engine.
+                let fill = if hardware && caps.fill { app.miner.register_engine("fill") } else { None };
+                let miner = app.miner.clone();
+                // On a single core the network needs the CPU more than any miner.
+                let owns_core = hardware && cores.len() > 1;
+                // A real sleep (one tick): the idle task and lower priorities run.
+                let options = WorkerOptions { owns_core, pause: Duration::from_millis(1) };
+                let name: &'static [u8] = if i == 0 { b"miner0\0" } else { b"miner1\0" };
+                let priority = if owns_core { 19 } else { 1 };
+                spawn_pinned(name, core, priority, 8 * 1024, move || {
+                    if hardware {
+                        run_worker(&miner, engine, &mut hwsha::HardwareEngine::new(fill), options);
+                    } else {
+                        run_worker(&miner, engine, &mut hwsha::SoftwareEngine, options);
+                    }
+                });
+                app.log(&format!("[miner] miner{i} engine={kind} core={core:?}"));
+                if fill.is_some() {
+                    app.log("[miner] engine=fill: a second work in the idle cycles of miner0");
                 }
-            });
-            app.log(&format!("[miner] miner{i} engine={kind} core={core:?}"));
-            if fill.is_some() {
-                app.log("[miner] engine=fill: a second work in the idle cycles of miner0");
             }
-        }
         }
     }
     // MQTT for Home Assistant, when a broker is set.

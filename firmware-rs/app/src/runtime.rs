@@ -106,7 +106,9 @@ pub fn service_memory() -> Vec<(&'static str, u32, i32)> {
     SERVICES
         .iter()
         .enumerate()
-        .map(|(i, name)| (*name, SERVICE_REQUESTS[i].load(Ordering::Relaxed), SERVICE_NET_BYTES[i].load(Ordering::Relaxed)))
+        .map(|(i, name)| {
+            (*name, SERVICE_REQUESTS[i].load(Ordering::Relaxed), SERVICE_NET_BYTES[i].load(Ordering::Relaxed))
+        })
         .collect()
 }
 
@@ -149,10 +151,14 @@ mod tests {
         // A poll without a request is not counted.
         track_service(4, || free.get(), || free.set(69_000));
         // One with a request keeps 300 bytes.
-        track_service(4, || free.get(), || {
-            tls_handshake(true, 10);
-            free.set(free.get() - 300);
-        });
+        track_service(
+            4,
+            || free.get(),
+            || {
+                tls_handshake(true, 10);
+                free.set(free.get() - 300);
+            },
+        );
         let (name, requests, net) = service_memory()[4];
         assert_eq!((name, requests, net), ("remote", 1, -300));
     }

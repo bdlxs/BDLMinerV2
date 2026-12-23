@@ -306,10 +306,7 @@ pub fn begin(app: &App) -> bool {
             Some(d) => {
                 *display_lock = Some(Display {
                     screen: d,
-                    view: View::new(
-                        screen::accent(s.theme),
-                        s.language,
-                    ),
+                    view: View::new(screen::accent(s.theme), s.language),
                     #[cfg(feature = "gamma601")]
                     gamma: bdlminer_app::ui_gamma::GammaView::new(),
                 });
@@ -322,9 +319,7 @@ pub fn begin(app: &App) -> bool {
     }
 
     if let Some(d) = display_lock.as_mut() {
-        d.screen.brightness(
-            percent_to_level(app.brightness())
-        );
+        d.screen.brightness(percent_to_level(app.brightness()));
         true
     } else {
         app.log("[ui] display not initialized");

@@ -267,11 +267,7 @@ impl App {
         self.log(&format!(
             "[cfg] cryptocurrency {} (pool-supplied {} jobs)",
             s.coin().ticker(),
-            if s.coin().algo() == bdlminer_core::work::Algo::Scrypt {
-                "Scrypt"
-            } else {
-                "SHA-256d"
-            }
+            if s.coin().algo() == bdlminer_core::work::Algo::Scrypt { "Scrypt" } else { "SHA-256d" }
         ));
         let info = address::parse(&s.btc_address, s.coin());
         if info.valid() {
