@@ -23,7 +23,29 @@ def build_installer(release, output, channel, channels):
 
 
 
+def site_headers():
+    """The headers Cloudflare Pages adds to every file (site/_headers, rule /*)."""
+    headers, active = [], False
+    for line in (ROOT / 'site/_headers').read_text().splitlines():
+        if not line.strip() or line.lstrip().startswith('#'):
+            continue
+        if not line[0].isspace():
+            active = line.strip() == '/*'
+        elif active:
+            name, value = line.strip().split(':', 1)
+            headers.append((name.strip(), value.strip()))
+    return headers
+
+
+HEADERS = site_headers()
+
+
 class Quiet(SimpleHTTPRequestHandler):
+    def end_headers(self):
+        for name, value in HEADERS:
+            self.send_header(name, value)
+        super().end_headers()
+
     def do_GET(self):
         if self.path.startswith('/BDLMinerV2/'):
             self.path = self.path[len('/BDLMinerV2'):]

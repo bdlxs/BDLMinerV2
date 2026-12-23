@@ -186,6 +186,19 @@ int main() {
     minerInvalidate();
     assert(!minerNextShare(result, 0));
     puts("Miner startup failures: no phantom engines, contiguous fill and safe recovery passed");
+    // Scrypt without room for its scratch: the dashboard's "could not start"
+    // reason must appear, with no engine counted.
+    runtime::failures().store(0);
+    heapCapsFail = true;
+    minerStart(coin::LTC, coin::SCRYPT);
+    heapCapsFail = false;
+    assert(stats.minerCount == 0);
+    assert(runtime::failures().load() & runtime::Miner);
+    scryptMode = false;
+    delete shareQueue;
+    shareQueue = nullptr;
+    jobMutex = 0;
+    puts("Scrypt without memory: visible start failure, no engine passed");
     // Exact 64-zero-bit boundary, including values indistinguishable as doubles.
     MiningWork probe{}; probe.shareDifficulty = 1e100;
     uint8_t rare[32] = {};

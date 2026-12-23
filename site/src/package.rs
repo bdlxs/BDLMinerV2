@@ -282,6 +282,7 @@ pub fn pages(output: &Path, version: &str, boards: &Value, content: &Value) -> i
         "discovery.css",
         "remote.css",
         "pulse-theme.css",
+        "workspace.css",
         "wasm/boot.js",
     ] {
         fingerprints.push((

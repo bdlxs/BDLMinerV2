@@ -6,6 +6,7 @@
 #include <string>
 #include <vector>
 #include "settings.h"
+#include "core/coin_detect.h"
 
 namespace settingsstore {
 struct Header { uint32_t magic, sequence, length, crc; };
@@ -29,6 +30,7 @@ inline bool encode(const Settings &values, std::string &text) {
     for (size_t i = 0; i < kSettingCount; ++i) {
         const auto &s = kSettings[i];
         const void *value = settingValue(s, values);
+        if (!strcmp(s.key, "coin")) { doc[s.key] = coin::legacyId(values.miningCoin); continue; }
         switch (s.type) {
             case SettingType::Text:
             case SettingType::Secret: doc[s.key] = *(const String *)value; break;
@@ -112,7 +114,7 @@ bool save(Storage &p, const Settings &values, uint32_t &sequence) {
     // Bound the addition and copy at the point of use too. This keeps the
     // record builder safe independently of encode() and visible to FORTIFY.
     if (!length || length > kMaxPayload) return false;
-    Header header{values.miningCoin > coin::BCH ? kNewCoinMagic : kMagic, sequence + 1, uint32_t(length), 0};
+    Header header{coin::legacyId(values.miningCoin) > coin::BCH ? kNewCoinMagic : kMagic, sequence + 1, uint32_t(length), 0};
     std::vector<uint8_t> bytes(sizeof(Header) + length);
     std::memcpy(bytes.data(), &header, sizeof(header));
     std::memcpy(bytes.data() + sizeof(header), payload.data(), length);

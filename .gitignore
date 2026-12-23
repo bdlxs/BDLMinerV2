@@ -22,6 +22,7 @@ bdlhub.local.json
 
 # Website tooling and retired Next build caches; installer/site/ stays tracked.
 site/node_modules/
+.github/deploy/node_modules/
 site/.next/
 site/out/
 site/next-env.d.ts
@@ -47,3 +48,5 @@ bdlminer-data/
 config.yml
 .wrangler/
 runner.log
+
+/dist-local/

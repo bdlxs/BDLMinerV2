@@ -1,0 +1,133 @@
+/* Workspace theme for every page: a fixed sidebar with the site routes, Inter,
+   #0A0B0D background, #111216 panels, square corners and a blue accent. Loaded
+   after pulse-theme.css; it only remaps the palette and frames the pages, so each
+   page keeps its own content, data and controls. The logo keeps its colours. */
+@font-face{font-family:"Inter";src:url(fonts/inter-var.woff2) format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
+
+:root,:root[data-theme="dark"]{
+ color-scheme:dark;
+ --bg:#0a0b0d;--bg2:#0e0f12;--panel:#111216;--panel2:#181a1f;--panel-alt:#181a1f;--glass:rgba(17,18,22,.97);
+ --fg:#fafafa;--text:#bcc6d4;--label:#a5adbc;--muted:#a5adbc;--subtle:#a5adbc;
+ --border:#292b30;--border-strong:#3a3d44;--line:#292b30;
+ --primary:#0052ff;--primary-hover:#1949d4;--on-primary:#fff;
+ --accent:#0052ff;--accent-hover:#1949d4;--accent-ink:#3386ff;--on-accent:#fff;
+ --violet:#a5adbc;--blue:#3386ff;--good:#00e78c;--bad:#ff6b6b;--warn:#e0ad52;
+ --chart-grid:#292b30;--chart-color:#2c80ff;--grad:#0052ff;--grad-cool:#a5adbc;
+ --pulse-header:rgba(10,11,13,.98);--pulse-green-glow:rgba(0,82,255,.08);--pulse-purple-glow:rgba(0,82,255,.08);
+ --shadow:0 12px 32px rgba(0,0,0,.35);
+ --font:"Inter",Arial,sans-serif;
+ --ws-side:210px;--ws-active:#25282e;--ws-hover:#74acff;
+}
+:root[data-theme="light"]{
+ color-scheme:light;
+ --bg:#f3f4f6;--bg2:#eceef2;--panel:#fff;--panel2:#eceef2;--panel-alt:#eceef2;--glass:rgba(255,255,255,.97);
+ --fg:#111318;--text:#3a414d;--label:#5b6473;--muted:#5b6473;--subtle:#5b6473;
+ --border:#dcdfe5;--border-strong:#c3c8d1;--line:#dcdfe5;
+ --primary:#0052ff;--primary-hover:#0041cc;--on-primary:#fff;
+ --accent:#0052ff;--accent-hover:#0041cc;--accent-ink:#0047e0;--on-accent:#fff;
+ --violet:#5b6473;--blue:#0047e0;--good:#00804f;--bad:#c62828;--warn:#8a5c14;
+ --chart-grid:#dcdfe5;--chart-color:#1f6fff;--grad:#0052ff;--grad-cool:#5b6473;
+ --pulse-header:rgba(243,244,246,.98);--pulse-green-glow:rgba(0,82,255,.06);--pulse-purple-glow:rgba(0,82,255,.06);
+ --shadow:0 12px 32px rgba(17,19,24,.08);
+ --ws-active:#e3e9f6;--ws-hover:#0036b0;
+}
+body[data-page]{background:var(--bg);font-family:var(--font);letter-spacing:-.2px}
+body[data-page] :focus-visible{outline:2px solid var(--accent-ink);outline-offset:2px}
+body[data-page] .release-banner{background:var(--primary);color:#fff}
+body[data-page] .release-banner :is(a,b,button){color:#fff}
+body[data-page] .hero-spark-line{stroke:var(--chart-color)}
+body[data-page] #main>.release-banner+section{border-top-color:transparent}
+
+/* Sidebar */
+body[data-page] #site-shell>nav.ws-side{position:fixed;inset:0 auto 0 0;z-index:30;display:flex;flex-direction:column;width:var(--ws-side);height:100vh;margin:0;padding:0 10px 16px;background:var(--bg);border:0;border-right:1px solid var(--border);backdrop-filter:none;box-shadow:none;transform:none!important;opacity:1!important;pointer-events:auto!important;overflow-y:auto;overscroll-behavior:contain;font:16px/1.35 var(--font);letter-spacing:-.4px}
+body[data-page] .ws-side svg{width:23px;height:23px;flex:none}
+body[data-page] .ws-side :is(a,button,summary){font:inherit;letter-spacing:inherit;color:inherit;cursor:pointer}
+body[data-page] .ws-side :is(a,button,summary):hover{color:var(--ws-hover)}
+body[data-page] .ws-brand{display:flex;align-items:center;gap:11px;height:76px;flex:none;margin-bottom:12px;padding-left:16px;font-size:23px;font-weight:730;letter-spacing:-.6px;color:var(--fg)!important;text-decoration:none;white-space:nowrap}
+body[data-page] .ws-brand svg{width:34px;height:34px}
+body[data-page] .ws-brand b{font-weight:730;font-size:17px;color:#f7931a}
+body[data-page] #menu{display:none;align-items:center;justify-content:center;width:40px;height:68px;min-width:0;min-height:0;margin:0;padding:0;background:none;border:0;color:var(--fg)}
+body[data-page] #menu svg{width:22px;height:22px}
+body[data-page] #menu .menu-close,body[data-page] #menu[aria-expanded="true"] .menu-open{display:none}
+body[data-page] #menu[aria-expanded="true"] .menu-close{display:inline}
+body[data-page] .ws-links{display:flex;flex-direction:column;flex:1;min-height:0}
+body[data-page] .ws-links>a,body[data-page] .ws-more>summary,body[data-page] #rm-logout,body[data-page] #ws-collapse{display:flex;align-items:center;gap:24px;height:46px;flex:none;margin:0 0 6px;padding:0 20px;background:none;border:0;color:var(--fg);text-decoration:none;white-space:nowrap}
+body[data-page] .ws-links>a[aria-current="page"]{color:var(--accent-ink);font-weight:650;background:var(--ws-active)}
+body[data-page] .ws-more>summary{list-style:none}
+body[data-page] .ws-more>summary::-webkit-details-marker{display:none}
+body[data-page] .ws-more>summary::after{content:"";width:7px;height:7px;margin-left:auto;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg) translateY(-3px);opacity:.7}
+body[data-page] .ws-more[open]>summary::after{transform:rotate(-135deg) translate(-2px,-1px)}
+body[data-page] .ws-more[data-current="true"]>summary{color:var(--accent-ink);font-weight:650}
+body[data-page] .ws-more-menu{display:flex;flex-direction:column;margin:-2px 0 8px 47px;border-left:1px solid var(--border)}
+body[data-page] .ws-more-menu a{padding:7px 14px;color:var(--muted);font-size:15px;text-decoration:none}
+body[data-page] .ws-more-menu a[aria-current="page"]{color:var(--accent-ink);font-weight:650}
+body[data-page] .ws-side-foot{margin-top:auto;padding-top:12px}
+body[data-page] .ws-side-prefs{display:flex;gap:8px;align-items:center;padding:0 10px 10px}
+body[data-page] .ws-side #lang,body[data-page] .ws-side #theme{height:36px;min-height:0;margin:0;border:1px solid var(--border);background:var(--panel);color:var(--fg);font-size:14px;font-weight:600}
+body[data-page] .ws-side #lang{flex:1;padding:0 12px}
+body[data-page] .ws-side #theme{display:grid;place-items:center;width:36px;padding:0}
+body[data-page] .ws-side #theme svg{width:17px;height:17px}
+body[data-page] :is(#rm-logout,#ws-collapse){width:100%;gap:15px;margin:0;color:var(--muted)}
+body[data-page] #rm-logout[hidden]{display:none}
+
+/* Page frame */
+body[data-page] #main,body[data-page] #site-shell>footer{margin-left:var(--ws-side)}
+body[data-page] #main{min-height:100vh}
+
+/* "New version": a closable notice over the content, so pages never shift. */
+body[data-page] .release-banner{position:fixed;left:calc(var(--ws-side) + 16px);bottom:16px;z-index:25;max-width:min(640px,calc(100vw - var(--ws-side) - 32px));justify-content:flex-start;padding:12px 48px 12px 18px;text-align:left;box-shadow:var(--shadow)}
+body[data-page] .chat-label{display:none}
+body[data-page] .chat{z-index:32}
+body[data-page] .release-banner-close::before,body[data-page] .release-banner-close::after{background:#fff}
+
+@media (min-width:1051px){
+ body[data-page] #site-links{display:flex!important}
+ /* The chat opens from the foot of the sidebar instead of floating over the pages. */
+ body[data-page] #site-shell>nav.ws-side{padding-bottom:70px}
+ body[data-page] .chat-bubble{left:10px;right:auto;bottom:16px;z-index:31;justify-content:start;display:flex;align-items:center;gap:24px;width:calc(var(--ws-side) - 21px);height:46px;padding:0 20px;background:none;border:0;border-top:1px solid var(--border);color:var(--fg);font:16px/1.35 var(--font);letter-spacing:-.4px}
+ body[data-page] .chat-bubble:hover{background:var(--ws-active);color:var(--ws-hover)}
+ body[data-page] .chat-bubble svg{width:23px;height:23px;flex:none}
+ body[data-page] .chat-bubble .chat-label{display:inline;white-space:nowrap}
+ body[data-page] .chat-bubble .badge{left:34px;right:auto;top:4px}
+ body[data-page] .chat{left:calc(var(--ws-side) + 10px);right:auto;bottom:16px}
+}
+@media (max-width:1350px){
+ :root,:root[data-theme]{--ws-side:180px}
+ body[data-page] .ws-links>a,body[data-page] .ws-more>summary,body[data-page] #rm-logout,body[data-page] #ws-collapse{gap:12px;padding:0 10px}
+ body[data-page] .ws-brand{padding-left:4px;font-size:21px}
+ body[data-page] .ws-more-menu{margin-left:35px}
+ body[data-page] .chat-bubble{gap:12px;padding:0 10px}
+ body[data-page] .chat-bubble .badge{left:24px}
+}
+/* Reduced sidebar (wide screens): icons only, labels kept for assistive technology. */
+@media (min-width:1051px){
+ :root[data-sidebar="collapsed"]{--ws-side:72px}
+ :root[data-sidebar="collapsed"] body[data-page] :is(.ws-brand>span,.ws-links>a>span,.ws-more>summary>span,#rm-logout>span,#ws-collapse>span,.chat-label){position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+ :root[data-sidebar="collapsed"] body[data-page] .ws-brand{padding-left:9px}
+ :root[data-sidebar="collapsed"] body[data-page] :is(.ws-links>a,.ws-more>summary,#rm-logout,#ws-collapse,.chat-bubble){justify-content:center;gap:0;padding:0}
+ :root[data-sidebar="collapsed"] body[data-page] .chat-bubble{width:52px}
+ :root[data-sidebar="collapsed"] body[data-page] .ws-more>summary::after{display:none}
+ :root[data-sidebar="collapsed"] body[data-page] .ws-more-menu{position:fixed;left:calc(var(--ws-side) + 4px);top:auto;z-index:40;min-width:210px;margin:-52px 0 0;padding:6px;background:var(--panel);border:1px solid var(--border);box-shadow:var(--shadow)}
+ :root[data-sidebar="collapsed"] body[data-page] .ws-side-prefs{flex-direction:column;padding:0 0 10px}
+ :root[data-sidebar="collapsed"] body[data-page] .ws-side #lang,:root[data-sidebar="collapsed"] body[data-page] .ws-side #theme{width:52px;flex:none;padding:0;font-size:11px}
+ :root[data-sidebar="collapsed"] body[data-page] #ws-collapse svg{transform:scaleX(-1)}
+}
+@media (max-width:1050px){body[data-page] #ws-collapse{display:none}}
+/* Narrow screens: a 68 px bar with the logo and the menu; the routes open in a drawer. */
+@media (max-width:1050px){
+ body[data-page] #site-shell>nav.ws-side{position:sticky;inset:0 auto auto 0;flex-direction:row;align-items:center;width:auto;height:68px;padding:0 6px 0 14px;border-right:0;border-bottom:1px solid var(--border);overflow:visible;transform:none;opacity:1;pointer-events:auto}
+ body[data-page] #site-shell>nav.ws-side.nav-hidden{transform:translateY(-100%)!important;pointer-events:none!important}
+ body[data-page] .ws-brand{height:68px;margin:0;padding-left:0;font-size:20px}
+ body[data-page] .ws-brand svg{width:30px;height:30px}
+ body[data-page] #menu{display:inline-flex;margin-left:auto}
+ body[data-page] #site-links{display:none;position:fixed;top:68px;left:0;width:min(290px,86vw);max-height:calc(100dvh - 78px);padding:10px 10px 16px;background:var(--bg);border:1px solid var(--border);border-left:0;overflow-y:auto;overscroll-behavior:contain;box-shadow:var(--shadow)}
+ body[data-page] #site-links.open{display:flex}
+ body[data-page] .ws-side-foot{margin-top:12px}
+ body[data-page] #main,body[data-page] #site-shell>footer{margin-left:0}
+ body[data-page] .release-banner{left:12px;right:72px;bottom:12px;max-width:none}
+ /* My miners keeps its own 68 px title bar: the menu sits at its left edge. */
+ body[data-page="remote"] #site-shell>nav.ws-side{position:absolute;height:auto;padding:0 0 0 6px;border:0;background:none;transform:none!important}
+ body[data-page="remote"] .ws-brand{display:none}
+ body[data-page="remote"] #menu{margin-left:0;width:34px}
+}
+@media (prefers-reduced-motion:reduce){body[data-page] .ws-side *{transition:none!important}}

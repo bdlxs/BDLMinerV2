@@ -85,7 +85,8 @@ void setup() {
         logf("[cfg] backup pool %s:%u\n", settings.backupHost.c_str(), settings.backupPort);
 
     // Some pools use account names, so a bad address is only a warning.
-    logf("[cfg] cryptocurrency %s (pool-supplied SHA-256d jobs)\n", coin::ticker(settings.miningCoin));
+    logf("[cfg] algorithm %s, cryptocurrency %s (detected from the payout address)\n",
+         settings.miningAlgo == coin::SCRYPT ? "Scrypt" : "SHA-256d", coin::ticker(settings.miningCoin));
     address::Info addr = address::parse(settings.btcAddress.c_str(), settings.miningCoin);
     if (addr.valid()) {
         logf("[cfg] address type %s%s\n", address::typeName(addr.type),
@@ -97,7 +98,7 @@ void setup() {
     }
 
     minerLoadStats();
-    minerStart(settings.miningCoin);
+    minerStart(settings.miningCoin, settings.miningAlgo);
     notifyStart();
     trialBegin();  // may notify a rollback
     netStart();

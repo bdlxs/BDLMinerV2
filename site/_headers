@@ -1,5 +1,12 @@
+# Cloudflare Pages headers for every file of the site (test/web/site_fixture.py
+# serves them too, so test_site.cjs fails on anything the policy refuses).
+# Scripts: the site's own files and its WebAssembly only; no inline script.
+# Network: the public statistics and remote access (Supabase) and the chat.
+# Gallery pictures in installer/content.json must be files of the site.
 /*
   Strict-Transport-Security: max-age=31536000
   X-Frame-Options: SAMEORIGIN
-  Content-Security-Policy: frame-ancestors 'self'; base-uri 'self'; object-src 'none'
-  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://bdlminer-chat.bdlminer-bot.workers.dev; media-src 'self' blob: https://bdlminer-chat.bdlminer-bot.workers.dev; connect-src 'self' https://cqbvuzubjkxfsztzfzso.supabase.co https://bdlminer-chat.bdlminer-bot.workers.dev wss://bdlminer-chat.bdlminer-bot.workers.dev; font-src 'self'; frame-src 'self'; worker-src 'self'; manifest-src 'self'; form-action 'self'; frame-ancestors 'self'; base-uri 'self'; object-src 'none'
+  Permissions-Policy: camera=(), microphone=(self), geolocation=()

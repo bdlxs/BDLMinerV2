@@ -177,8 +177,6 @@ nav .wrap{height:66px}
 .brand b{color:var(--accent)}
 .links a,.site-more summary{border-radius:4px;font-size:14px}
 .links a[aria-current=page],.site-more[data-current=true]>summary{color:var(--fg);background:transparent;box-shadow:none}
-.links a.nav-flash{padding:9px 15px;margin-left:4px;border-radius:4px;color:var(--on-accent);background:var(--primary);box-shadow:none}
-.links a.nav-flash:hover{background:var(--primary-hover);color:var(--on-accent)}
 .site-more-menu{backdrop-filter:none;border-radius:5px}
 #theme,#lang,#menu{border-radius:4px}
 #theme .sun{display:none}

@@ -85,7 +85,7 @@ int main(int argc,char **argv) {
 subprocess.run(['g++','-std=c++17','-O2','-Wall','-Wno-unused-variable','-ffunction-sections','-fdata-sections',
                 '-Itest/host/stubs/block_e2e','-Itest/host/stubs/miner','-Isrc',
                 '-I.pio/libdeps/esp32-headless/ArduinoJson/src',str(build/'driver.cpp'),
-                'src/core/sha256.cpp','src/core/work.cpp','src/core/stratum.cpp',
+                'src/core/sha256.cpp','src/core/work.cpp','src/core/stratum.cpp','src/core/scrypt.cpp',
                 '-Wl,--gc-sections','-pthread','-o',str(build/'driver')],cwd=root,check=True)
 
 def double_hash(data):

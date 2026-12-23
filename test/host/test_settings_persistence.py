@@ -29,6 +29,8 @@ const SettingInfo kSettings[] = {
  {"uaauto",SettingType::Bool,&settings.userAgentAuto,0,"Pool","User agent mode"},
  {"ua",SettingType::Text,&settings.userAgent,0,"Pool","User agent"},
  {"pool",SettingType::Text,&settings.poolHost,0,"",""},
+ {"coin",SettingType::Number,&settings.miningCoin,8,"",""},
+ {"algo",SettingType::Number,&settings.miningAlgo,8,"",""},
  {"addr",SettingType::Text,&settings.btcAddress,0,"",""},
  {"power",SettingType::Number,&settings.miningPower,8,"",""},
  {"hook",SettingType::Secret,&settings.webhookUrl,0,"",""},
@@ -114,6 +116,15 @@ int main() {
  Preferences::corrupt=true;handlePostSettings();
  assert(server.status==500 && restarts==0 && settingsSequence==1 && settings.miningPower==100);
  Settings loaded;uint32_t sequence=0;Preferences p;
+ // Litecoin is stored as AUTO for 2.6.x (which knows coins 0-7); "algo" is a new key it ignores.
+ {Preferences scratch;Settings ltc=settings;ltc.miningCoin=coin::LTC;ltc.miningAlgo=coin::SCRYPT;uint32_t seq=40;
+  auto keep=Preferences::data;const bool corrupt=Preferences::corrupt;Preferences::corrupt=false;
+  assert(settingsstore::save(scratch,ltc,seq));
+  const auto &bytes=Preferences::data[seq&1?"cfgB":"cfgA"];
+  const std::string json(bytes.begin()+sizeof(settingsstore::Header),bytes.end());
+  assert(json.find("\"coin\":6")!=std::string::npos&&json.find("\"algo\":1")!=std::string::npos);
+  Settings back;uint32_t s2=0;assert(settingsstore::load(scratch,back,s2)&&back.miningCoin==coin::AUTO&&back.miningAlgo==coin::SCRYPT);
+  Preferences::data=keep;Preferences::corrupt=corrupt;}
  assert(settingsstore::load(p,loaded,sequence) && sequence==1 && loaded.miningPower==100);
  // A number is saved and applied at once, without a restart.
  Preferences::corrupt=false;handlePostSettings();
@@ -155,5 +166,5 @@ with tempfile.TemporaryDirectory(prefix='bdl-settings-') as temp:
     for definitions in ([], ['-DBOARD_GAMMA601','-DBOARD_ASIC']):
         subprocess.run(['g++', '-std=c++17', '-O2', *definitions, '-Itest/host/stubs/miner', '-Isrc',
                         '-I.pio/libdeps/esp32-headless/ArduinoJson/src', str(cpp),
-                        'src/core/sv2_key.cpp', 'src/core/work.cpp', 'src/core/sha256.cpp', '-o', str(exe)], cwd=root, check=True)
+                        'src/core/sv2_key.cpp', 'src/core/work.cpp', 'src/core/sha256.cpp', 'src/core/address.cpp', '-o', str(exe)], cwd=root, check=True)
         subprocess.run([str(exe)], check=True)

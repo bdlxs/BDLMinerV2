@@ -7,6 +7,7 @@
 #include <cstring>
 #include <utility>
 #include "settings.h"
+#include "core/coin_detect.h"
 #ifdef BOARD_GAMMA601
 #include "core/bm1370.h"
 #endif
@@ -35,6 +36,7 @@ inline SettingLimits settingLimits(const SettingInfo &s) {
     if (!strcmp(s.key, "rot")) limits.maximum = 3;
     if (!strcmp(s.key, "lang")) limits.maximum = 1;
     if (!strcmp(s.key, "coin")) limits.maximum = coin::Count - 1;
+    if (!strcmp(s.key, "algo")) limits.maximum = coin::SCRYPT;
     if (!strcmp(s.key, "theme")) limits.maximum = 4;
     if (!strcmp(s.key, "proto") || !strcmp(s.key, "proto2")) limits.maximum = 1;
     if (!strcmp(s.key, "update")) limits.maximum = 2;
@@ -111,9 +113,17 @@ inline const char *settingsError(JsonObjectConst values) {
     if ((values["remote"] | settings.remoteEnabled) &&
         !remote_data::canReport(values["remotekey"] | settings.remoteKey.c_str(), values["addr"] | settings.btcAddress.c_str()))
         return "Set a payout address before enabling remote monitoring";
-    unsigned selectedCoin = values["coin"] | unsigned(settings.miningCoin);
     const char *user = values["addr"] | settings.btcAddress.c_str();
-    if (!coin::addressCompatible(selectedCoin, stratum::trimIdentity(user))) return "Use an address for the selected cryptocurrency";
+    const unsigned algo = values["algo"] | unsigned(settings.miningAlgo);
+#ifdef BOARD_ASIC
+    if (algo == coin::SCRYPT) return "Scrypt is not supported by this board's ASIC";
+#endif
+    if (algo == coin::SCRYPT && ((values["proto"] | unsigned(settings.poolProtocol)) == 1 ||
+                                 (values["proto2"] | unsigned(settings.backupProtocol)) == 1))
+        return "Scrypt requires Stratum V1";
+    // The coin follows the address (and a known pool); it is never posted.
+    const unsigned selectedCoin = coin::detect(stratum::trimIdentity(user).c_str(), values["pool"] | settings.poolHost.c_str(), algo);
+    if (!coin::addressCompatible(selectedCoin, stratum::trimIdentity(user))) return "Use an address for the selected algorithm";
     const char *agent = values["ua"] | settings.userAgent.c_str();
     if (!user_agent::valid(agent, DEFAULT_USER_AGENT)) return "Choose one of the available user agents";
     for (const auto &fields : {std::pair<const char *, const char *>{"proto", "sv2key"}, {"proto2", "sv2key2"}}) {

@@ -95,7 +95,7 @@ void minerInvalidate();
 bool minerNextShare(stratum::Share &share, uint32_t waitMs);
 
 // Starts one mining task per available engine/core.
-void minerStart(unsigned selectedCoin = 0);
+void minerStart(unsigned selectedCoin = 0, uint8_t algo = 0);  // algo: coin::Algo
 
 // Total hashes since boot and the hash rate in H/s (average of the last
 // minute), updated by minerTick() once per second.
@@ -103,6 +103,10 @@ uint64_t minerTotalHashes();
 double minerHashrate();
 // ntime of the latest pool job (0 = none yet): a clock when NTP is blocked.
 uint32_t minerJobTime();
+// Copy of the job being mined (coinbase parts, extranonce); false without one.
+bool minerCurrentJob(work::Job &out);
+// Extranonce1 as hex (no allocation) and the extranonce2 size; false without a job.
+bool minerExtranonce(char *hex, size_t capacity, int &extranonce2Size);
 // Hash rate over the last 10 seconds, for the screen: the 60-second average
 // barely moves and looks frozen.
 double minerHashrateLive();

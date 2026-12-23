@@ -12,7 +12,7 @@ function odds(hr,nd,s){if(!hr||!nd)return'-';const p=-Math.expm1(-hr*s/(nd*42949
 function tile(label,value,sub,big){const e=document.createElement('div');e.className='t'+(big?' big':'');
  if(label===t('Hashrate'))e.classList.add('hero');
  if(label===t('Hashrate history'))e.classList.add('history');
- for(const [group,names]of Object.entries({pool:['Cryptocurrency','Pool','Pool (backup)','Payout address','Payout address or pool account','Seen by the pool'],market:['BTC price','Fees sat/vB','Network hashrate','Next retarget','Recent blocks'],device:['Device','WiFi','Temperature','Memory','Effective power','Last crash','Crash history','Integrations'],records:['32-bit shares','64-bit shares','Block chance','Block candidates','Total hashes','Block height','Lifetime','Best shares']}))if(names.some(name=>label===t(name)))e.dataset.group=group;
+ for(const [group,names]of Object.entries({pool:['Cryptocurrency','Pool','Pool (backup)','Payout address','Payout address or pool account','Seen by the pool','Extranonce'],market:['BTC price','Fees sat/vB','Network hashrate','Next retarget','Recent blocks'],device:['Device','WiFi','Temperature','Memory','Effective power','Last crash','Crash history','Integrations'],records:['32-bit shares','64-bit shares','Block chance','Block candidates','Total hashes','Block height','Lifetime','Best shares']}))if(names.some(name=>label===t(name)))e.dataset.group=group;
  for(const[c,x]of[['l',label],['v',value],['s',sub]])if(x!==undefined){const d=document.createElement('div');d.className=c;d.textContent=x;e.appendChild(d)}return e}
 
 function textAt(id,value){const node=document.getElementById(id);if(node.textContent!==String(value))node.textContent=value}
@@ -213,7 +213,32 @@ function browserPoolView(j){
  return browserPool.view;
 }
 // Renders one statistics snapshot, from the live stream or a poll.
-function show(j){
+// Current job: the decoded coinbase, fetched again for a new block or after a minute.
+let jobHeight=-1,jobAt=0,jobBusy=false,jobCoin='BTC';
+async function refreshJob(j){
+ const height=j&&j.network?j.network.height:0;jobCoin=(j&&j.coin)||'BTC';
+ if(jobBusy||(height===jobHeight&&Date.now()-jobAt<60000))return;
+ jobBusy=true;jobHeight=height;jobAt=Date.now();
+ try{renderJob(await request('/api/job'))}catch(e){renderJob(null)}finally{jobBusy=false}
+}
+function renderJob(job){
+ const panel=document.getElementById('job-panel');if(!panel)return;
+ panel.hidden=!job||!Array.isArray(job.outputs);if(panel.hidden)return;
+ const amount=v=>(v/1e8).toFixed(8)+' '+(jobCoin==='AUTO'?'':jobCoin);
+ const payout={solo:t('Your address is paid directly'),pool:t('The pool collects the rewards')}[job.payout]||t('Payout not identified');
+ document.getElementById('job-grid').replaceChildren(
+  tile(t('Block height'),job.height?String(job.height):'—',job.tag||''),
+  tile(t('Payout'),payout,''),
+  tile(t('Outputs'),String(job.output_count),t('total')+COLON+amount(job.total)));
+ const rows=job.outputs.map(o=>{const row=document.createElement('div');row.className='job-output'+(o.mine?' mine':'');
+  const who=document.createElement('span');who.className='job-address';who.textContent=o.address||o.kind;
+  const what=document.createElement('span');what.className='s';what.textContent=o.kind+(o.mine?' · '+t('your address'):'');
+  const value=document.createElement('strong');value.textContent=amount(o.value);
+  row.append(who,what,value);return row});
+ if(job.output_count>job.outputs.length){const more=document.createElement('p');more.className='s';more.textContent='+'+(job.output_count-job.outputs.length)+' '+t('more outputs');rows.push(more)}
+ document.getElementById('job-outputs').replaceChildren(...rows);
+}
+function show(j){refreshJob(j);
  {const m=j?.market,pv=j?.pool_view;
   if(!m||!pv||!j.pool||!j.shares||!j.best||!j.network||!j.lifetime||!Array.isArray(j.engines)||
      ![j.hashrate,j.uptime_s,j.total_hashes,j.shares.accepted,j.shares.rejected].every(v=>Number.isFinite(v)&&v>=0))
@@ -262,8 +287,9 @@ function show(j){
    tile(t('Fees sat/vB'),m.fees.join(' / '),t('fast / 30 min / 1 h')),
    tile(t('Network hashrate'),si(m.hashrate,'H/s'),m.mempool_tx.toLocaleString(LOCALE)+' '+t('tx in mempool')),
    tile(t('Next retarget'),(m.retarget.change>=0?'+':'')+fix(m.retarget.change,2)+' %',t('in')+' '+m.retarget.blocks+' '+t('blocks')+' ('+fix(m.retarget.progress,0)+' % '+t('done')+')'))}
-  T.push(tile(t('Cryptocurrency'),j.coin||'BTC',(j.coin_name||'Bitcoin')+' · SHA-256d'+((j.coin||'BTC')!=='BTC'?'\n'+t('Bitcoin market data is unavailable for this coin.'):'')),
+  T.push(tile(t('Cryptocurrency'),j.coin||'BTC',(j.coin_name||'Bitcoin')+' · '+(j.algorithm||'SHA-256d')+((j.coin||'BTC')!=='BTC'?'\n'+t('Bitcoin market data is unavailable for this coin.'):'')),
    tile(t(j.pool.backup?'Pool (backup)':'Pool'),j.pool.host+':'+j.pool.port,t(j.pool.status)+(j.pool.user_agent?'\n'+(j.pool.protocol||'Stratum V1')+' · '+j.pool.user_agent:'')+poolUptime(j.pool)),
+   ...(j.extranonce1!=null?[tile(t('Extranonce'),j.extranonce1||'—','extranonce2 '+j.extranonce2_size+' '+t('bytes'))]:[]),
    tile(t('Payout address or pool account'),j.address,j.address_type==='invalid'?t('Check the selected coin and the pool account requirements.'):j.address_type),
    tile(t('Temperature'),j.temp_c==null?'-':j.temp_c+' °C',(j.temperature_source||'')+(j.max_temp_c?' · '+t('Configured limit')+COLON+j.max_temp_c+' °C':'')),
    tile(t('Effective power'),(j.power_percent??'-')+' %',t('Configured limit')+COLON+(j.power_limit_percent??'-')+' %'),

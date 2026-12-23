@@ -10,7 +10,7 @@
   --accent: #f7931a; --accent-hover: #ffab42; --accent-ink: #f7931a; --on-accent: #241506;
   --violet: #9aa4b2; --blue: #66a8ff; --good: #54b77a; --bad: #f17373; --warn: #e0ad52; --amber: #f7931a;
   --chart-grid: #29313a; --chart-color: #f7931a;
-  --radius: 8px; --radius-lg: 12px; --wrap: 1200px;
+  --radius: 0px; --radius-lg: 0px; --wrap: 1200px;
   --shadow: 0 12px 32px rgba(0, 0, 0, .16); --anchor-offset: 80px;
   --font: "DM Sans", system-ui, -apple-system, sans-serif;
   --pulse-purple: #9aa4b2; --pulse-header: rgba(16, 20, 27, .98);
@@ -66,15 +66,13 @@ button, input, select, textarea { font-family: var(--font); }
 .main-nav a { padding: 8px 4px; }
 .main-nav a:hover, .main-nav a.active, .links a:hover, .links a[aria-current="page"], .site-more[data-current="true"] > summary { color: var(--accent-ink); background: color-mix(in srgb, var(--accent) 10%, transparent); }
 .header-actions { gap: 12px; }
-.header-github, .links a.nav-flash {
+.header-github {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   padding: 9px 14px; min-height: 38px; height: auto; border: 1px solid var(--border-strong); border-radius: 6px;
   background: transparent; color: var(--text); font-size: 13px; font-weight: 600;
   box-shadow: none; text-decoration: none;
 }
 .header-github:hover { color: var(--fg); background: var(--panel2); border-color: var(--border-strong); }
-.links a.nav-flash { margin-left: 4px; border-color: var(--primary); background: var(--primary); color: var(--on-accent); }
-.links a.nav-flash:hover { color: var(--on-accent); background: var(--primary-hover); border-color: var(--primary-hover); }
 .header-github .icon { width: 14px; height: 14px; }
 #theme, #lang, #menu, .theme-toggle, .language-switch { color: var(--text); }
 #theme, .theme-toggle { border: 1px solid var(--border); background: var(--panel); width: 36px; height: 36px; min-height: 36px; border-radius: 8px; }
@@ -245,7 +243,6 @@ table.market td, .miners-table td { color: var(--text); }
   .main-nav, .links { display: none; position: absolute; inset: 67px 0 auto; padding: 14px 24px 22px; margin: 0; border-bottom: 1px solid var(--border); background: var(--bg2); flex-direction: column; align-items: stretch; gap: 2px; }
   .main-nav.open, .links.open { display: flex; }
   .main-nav a, .links > a, .site-more > summary { padding: 10px 12px; }
-  .links a.nav-flash { margin: 0; border-radius: 12px; }
   .menu-toggle { display: flex; }
   #menu { display: block; }
   .header-actions { margin-left: auto; }
@@ -400,3 +397,210 @@ table.market td, .miners-table td { color: var(--text); }
 #menu .menu-close, #menu[aria-expanded="true"] .menu-open { display: none; }
 #menu[aria-expanded="true"] .menu-close { display: inline; }
 #menu svg, .chat-icon svg, .chat-form .send svg { width: 18px; height: 18px; vertical-align: middle; }
+
+/* Native BDLMiner refinement: existing palette, components and layout.
+   No new theme, data or runtime. Keep functional indicators circular. */
+.hero-mini, .ticker, .card, .board-card, .gallery-card, .release-card {
+  box-shadow: none;
+}
+/* Retain the original highlighted words and network card stripe. */
+body[data-page="home"] .hero h1 b {
+  background: none; color: var(--accent-ink); -webkit-text-fill-color: currentColor;
+}
+body[data-page="home"] .ticker {
+  position: relative; overflow: hidden; border: 1px solid var(--border);
+  border-radius: 0; background: var(--panel); padding: 18px 18px 18px 25px;
+}
+body[data-page="home"] .ticker::before {
+  content: ""; position: absolute; inset: 0 auto 0 0; width: 4px;
+  background: var(--accent);
+}
+body[data-page="home"] .ticker:hover, body[data-page="home"] .ticker.active {
+  background: var(--panel2); border-color: var(--accent);
+}
+body[data-page="home"] .ticker-cards { gap: 16px; }
+body[data-page="home"] .ticker-head { flex-wrap: wrap; gap: 6px 9px; }
+body[data-page="home"] .ticker-name { white-space: normal; overflow-wrap: anywhere; }
+body[data-page="home"] .ticker-value { font-variant-numeric: tabular-nums; }
+body[data-page="home"] .ticker-foot { flex-wrap: wrap; }
+body[data-page="home"] .pulse-ticker-title { font-size: clamp(20px, 2.2vw, 26px); }
+@media (max-width: 760px) {
+  body[data-page="home"] .ticker-cards { gap: 12px; }
+}
+
+/* Native Square: strictly square UI at every breakpoint and in both themes.
+   Keep the original SVG logo, graphics and circular status indicators. */
+:root, :root[data-theme="dark"], :root[data-theme="light"] {
+  --radius: 0px;
+  --radius-lg: 0px;
+}
+:root body :not(svg, svg *, .pill-dot, .dot, .coin) {
+  border-radius: 0 !important;
+}
+:root body :is(.ticker, .tile, .metric, .pulse-shortcuts a, .card, .board-card, .chat-bubble)::before,
+:root body :is(.ticker, .tile, .metric, .card, .board-card, .chat-bubble)::after {
+  border-radius: 0 !important;
+}
+
+/* Native workspace: use the original palette, components, icons and screenshots.
+   No new data source, runtime, font or rounded surface. */
+:root, :root[data-theme="dark"], :root[data-theme="light"] { --wrap: 1400px; }
+.wrap { max-width: var(--wrap); }
+:is(body, #site-shell) > nav > .wrap { max-width: var(--wrap); }
+@media (min-width: 1101px) {
+  :is(body, #site-shell) > nav > .wrap { padding-inline: 32px; }
+  .links { gap: 5px; }
+  .links > a, .site-more > summary { padding-inline: 12px; }
+  .links > a[aria-current="page"], .site-more[data-current="true"] > summary { box-shadow: inset 0 -2px var(--accent); }
+  .site-more-menu { min-width: 230px; padding: 5px; }
+  .links .site-more-menu a { border-bottom: 1px solid var(--border); }
+  .links .site-more-menu a:last-child { border-bottom: 0; }
+}
+body[data-page="home"] .hero.hero-stage { max-width: calc(var(--wrap) - 64px); grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: clamp(32px, 5vw, 72px); padding: 52px 0 42px; }
+body[data-page="home"] .hero-stage .hero-copy { max-width: 690px; padding: 0; }
+body[data-page="home"] .hero h1 { max-width: 690px; font-size: clamp(36px, 4vw, 58px); }
+body[data-page="home"] .hero-mini { max-width: none; padding: 22px 24px; }
+body[data-page="home"] .hero-mini strong { font-size: clamp(28px, 3vw, 40px); font-variant-numeric: tabular-nums; }
+body[data-page="home"] .hero-mini svg { height: 128px; }
+body[data-page="home"] .hero-mini p { font-size: 11px; }
+body[data-page="home"] .hero-mini-head { font-size: 13px; }
+.native-section-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px 24px; flex-wrap: wrap; margin-bottom: 16px; }
+.native-section-head h2, .native-section-title { margin: 0; font-size: clamp(21px, 2.3vw, 28px); }
+.native-section-head > a { color: var(--accent-ink); font-size: 13px; text-underline-offset: 3px; }
+body[data-page="home"] .ticker-panel { border-top: 1px solid var(--border); padding-top: 22px; }
+body[data-page="home"] .ticker-panel > .family-tabs { margin-top: 0; }
+body[data-page="home"] .ticker-panel .family-tabs button { font-size: 12px; min-height: 34px; padding: 6px 12px; }
+body[data-page="home"] .ticker-cards { padding-top: 16px; }
+body[data-page="home"] .ticker-value { font-size: clamp(24px, 2.6vw, 34px); }
+body[data-page="home"] .ticker-foot { font-size: 12px; }
+body[data-page="home"] .pulse-features { padding: 24px 0 36px !important; }
+.native-section-title { margin-bottom: 16px; }
+body[data-page="home"] .pulse-shortcuts { gap: 0; padding: 0; }
+body[data-page="home"] .pulse-shortcuts a { min-height: 70px; border-bottom: 1px solid var(--border); border-right: 1px solid var(--border); padding: 16px; }
+body[data-page="home"] .pulse-shortcuts a::before { display: none; }
+body[data-page="home"] .pulse-shortcuts img { display: block; width: 28px; height: 28px; object-fit: contain; flex: 0 0 28px; }
+.native-hardware .lead { margin: -4px 0 18px; }
+.native-board-preview { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 16px; }
+.native-board-card figure { height: 200px; }
+.native-board-card .board-card-body { padding: 20px; gap: 8px; }
+.native-board-card .board-card-body .board-tags:empty { display: none; }
+.native-board-card .board-actions { border-top: 1px solid var(--border); padding-top: 12px; }
+body[data-page="home"] .device-section .wrap { display: grid; grid-template-columns: minmax(0,1fr); }
+body[data-page="home"] .device-section h2 { text-align: left; margin: 0; }
+body[data-page="home"] .device-section .hero-art { max-width: none; width: 100%; padding: 0; margin: 0; }
+body[data-page="home"] .device-section .device { display: grid; grid-template-columns: minmax(0,1.35fr) minmax(0,1fr); gap: 16px 24px; align-items: start; padding: 20px; }
+body[data-page="home"] .device #screen { width: 100%; height: auto; }
+body[data-page="home"] .device .thumbs { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; margin: 0; }
+body[data-page="home"] .device .thumbs img { opacity: .8; }
+body[data-page="home"] .device .thumbs button[aria-pressed="true"] img { opacity: 1; border-color: var(--accent); }
+body[data-page="home"] .device-caption { grid-column: 1/-1; margin: 0; text-align: left; }
+body[data-page="home"] .page-content > .native-hardware, body[data-page="home"] .page-content > .device-section { padding-block: 36px; }
+body[data-page="home"] .pulse-chart-section { padding-top: 36px !important; padding-bottom: 24px; }
+body[data-page="home"] #market { padding-top: 24px; }
+#stats .stats-overview { gap: 14px; }
+#stats .stats-overview .tile { min-height: 125px; }
+#stats .stats-breakdowns { gap: 16px; }
+#stats .stats-breakdowns > .card { padding: 22px; }
+#boards .boards { grid-template-columns: repeat(auto-fit,minmax(min(100%,240px),1fr)); gap: 8px; }
+#boards .boards li { padding: 12px 14px; }
+#boards .comparison-grid { gap: 16px; }
+#boards .board-card figure { height: 220px; }
+#boards .board-card-body { padding: 20px; }
+#boards .board-card .board-actions { border-top: 1px solid var(--border); }
+@media (max-width: 1040px) {
+  .native-board-preview { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media (max-width: 760px) {
+  body[data-page="home"] .hero.hero-stage { width: calc(100% - 36px); grid-template-columns: 1fr; gap: 24px; padding: 36px 0 28px; }
+  body[data-page="home"] .hero h1 { font-size: clamp(33px, 7vw, 46px); }
+  body[data-page="home"] .hero-mini { max-width: none; padding: 16px; }
+  body[data-page="home"] .hero-mini svg { height: 100px; }
+  body[data-page="home"] .ticker-panel > .family-tabs { gap: 5px; }
+  body[data-page="home"] .ticker-panel .family-tabs button { font-size: 11px; padding: 5px 8px; }
+  .native-board-preview { grid-template-columns: 1fr; }
+  body[data-page="home"] .device-section .device { grid-template-columns: 1fr; padding: 12px; gap: 12px; }
+  body[data-page="home"] .device .thumbs { grid-template-columns: repeat(4,minmax(0,1fr)); gap: 6px; }
+  body[data-page="home"] .pulse-shortcuts a { padding: 12px; min-height: 58px; }
+  #stats .stats-overview .tile { min-height: 100px; }
+  #stats .stats-breakdowns > .card { padding: 15px; }
+}
+
+/* Native Workspace — secondary pages. Presentation only: preserve the existing
+   Rust/WASM controls, data, translations, palette, and release selection. */
+.page-content > :is(#boards, #install, #demo) { padding-block: 48px 56px; }
+:is(#boards, #install, #demo) .wrap { min-width: 0; }
+:is(#boards, #install, #demo) :focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 3px; }
+:is(#boards, #install, #demo) :is(.lead, .section-intro) { max-width: 76ch; }
+:is(#boards, #install, #demo) :is(.card, .board-card, .demo-shell, .miner) { background: var(--panel); border: 1px solid var(--border); box-shadow: none; }
+
+/* Boards: compact availability index and equal-width technical catalog cards. */
+#boards .boards { grid-template-columns: repeat(auto-fit,minmax(min(100%,260px),1fr)); gap: 1px; border: 1px solid var(--border); background: var(--border); }
+#boards .boards:empty { display: none; }
+#boards .boards li { background: var(--panel); border: 0; padding: 12px 16px; font-size: 13px; overflow-wrap: anywhere; }
+#boards .boards li.exp { border-inline-start: 2px solid var(--warn); }
+#boards .comparison-heading { margin: 32px 0 8px; font-size: clamp(22px,2.1vw,28px); }
+#boards .section-intro { margin-bottom: 20px; }
+#boards .filter-tabs { gap: 6px; margin: 0 0 20px; padding: 12px 0; border-block: 1px solid var(--border); }
+#boards .filter-tabs button { min-height: 36px; padding: 7px 14px; }
+#boards .comparison-grid { grid-template-columns: repeat(3,minmax(0,1fr)); align-items: stretch; gap: 16px; }
+#boards .comparison-grid[data-count="1"] { grid-template-columns: minmax(0, 440px); }
+#boards .comparison-grid[data-count="2"] { grid-template-columns: repeat(2,minmax(0,1fr)); }
+#boards .board-card figure { height: clamp(164px,16vw,224px); padding: 10px; background: var(--panel2); }
+#boards .board-card figure figcaption { max-width: calc(100% - 16px); overflow-wrap: anywhere; }
+#boards .board-card-body { gap: 9px; padding: 20px; }
+#boards .board-card h3 { font-size: 19px; overflow-wrap: anywhere; }
+#boards .board-rate { font-size: 28px; margin: 4px 0; }
+#boards .board-rate.pending { font-size: 17px; }
+#boards .board-card .board-actions { gap: 10px 16px; padding-top: 16px; }
+#boards .board-actions button { min-height: 38px; }
+
+/* Flasher: select hardware first, instructions alongside it; keep all slots
+   and the existing irreversible-erase warning visible and untranslated here. */
+#install .wrap { max-width: var(--wrap); }
+#install .lead { margin-bottom: 12px; }
+#install .wrap > .s { margin: 0 0 26px; }
+#install .install { grid-template-columns: minmax(0,1.05fr) minmax(0,1fr); align-items: start; gap: 20px; }
+#install .install > .card { padding: clamp(20px,2.5vw,32px); }
+#install .install > .card:first-child { border-inline-start: 3px solid var(--accent); }
+#install .install > .card label { font-size: 16px; margin-bottom: 12px; }
+#install #board { display: block; min-height: 46px; padding: 10px 14px; background: var(--panel2); border: 1px solid var(--border-strong); }
+#install #installer { display: block; margin: 16px 0; }
+#install #installer [slot="activate"]:not([hidden]) { width: 100%; min-height: 44px; }
+#install #installer :is([slot="unsupported"],[slot="not-allowed"]):not([hidden]) { display: block; padding: 12px 14px; border: 1px solid var(--border); background: var(--panel2); color: var(--text); line-height: 1.6; }
+#install .install > .card:first-child > .s { margin: 20px 0 0; padding: 12px 14px; background: var(--panel2); border-inline-start: 2px solid var(--accent); line-height: 1.65; }
+#install .install ol { display: grid; gap: 15px; padding-inline-start: 22px; }
+#install .install li { padding-inline-start: 6px; margin: 0; line-height: 1.7; }
+#install .install li::marker { color: var(--accent-ink); font-weight: 700; }
+#install .install > .card:nth-child(2) > .s { border-top: 1px solid var(--border); padding-top: 16px; margin: 20px 0 0; overflow-wrap: anywhere; }
+#flash-dialog { width: min(620px, calc(100% - 32px)); max-height: calc(100dvh - 32px); overflow-y: auto; padding: 24px; background: var(--panel); color: var(--fg); border: 1px solid var(--border-strong); border-radius: 0; }
+#flash-dialog::backdrop { background: rgba(0,0,0,.65); }
+#flash-dialog .buttons { flex-wrap: wrap; gap: 10px; }
+#flash-progress { accent-color: var(--accent); }
+
+/* Demo: keep both original iframe tabs and the in-frame application intact. */
+#demo .section-kicker { padding: 0; background: transparent; border: 0; color: var(--label); }
+#demo .section-kicker::before { display: none; }
+#demo .section-intro { margin-bottom: 22px; }
+#demo .demo-toolbar { gap: 12px 24px; padding: 8px 16px; min-height: 60px; flex-wrap: wrap; }
+#demo .demo-tabs { margin: 0; gap: 6px; }
+#demo .demo-tabs button { min-height: 38px; padding: 7px 16px; }
+#demo .demo-shell iframe { height: clamp(650px, 85vh, 1050px); background: var(--bg); }
+#demo .demo-caption { align-items: baseline; gap: 12px 24px; padding: 14px 0 0; margin-top: 0; }
+#demo .demo-caption a { color: var(--accent-ink); text-underline-offset: 3px; white-space: normal; }
+
+@media (max-width: 1000px) {
+  #boards .comparison-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media (max-width: 760px) {
+  .page-content > :is(#boards, #install, #demo) { padding-block: 32px 40px; }
+  #install .install { grid-template-columns: 1fr; gap: 14px; }
+  #boards .board-card figure { height: 190px; }
+  #boards .filter-tabs button { padding: 7px 10px; }
+  #demo .demo-toolbar { padding: 10px 12px; }
+  #demo .demo-shell iframe { height: clamp(620px,85vh,850px); }
+}
+@media (max-width: 540px) {
+  #boards .comparison-grid, #boards .comparison-grid[data-count="2"] { grid-template-columns: 1fr; }
+  #demo .demo-tabs { width: 100%; }
+  #demo .demo-tabs button { flex: 1; padding-inline: 8px; }
+}

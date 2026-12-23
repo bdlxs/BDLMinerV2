@@ -5,6 +5,7 @@
 Settings settings;
 const SettingInfo kSettings[] = {
     {"coin", SettingType::Number, &settings.miningCoin, 8, "", ""},
+    {"algo", SettingType::Number, &settings.miningAlgo, 8, "", ""},
     {"addr", SettingType::Text, &settings.btcAddress, 0, "", ""},
     {"sharepool", SettingType::Bool, &settings.sharePool, 0, "", ""},
     {"remote", SettingType::Bool, &settings.remoteEnabled, 0, "", ""},
@@ -73,7 +74,8 @@ int main() {
         request["proto"]=1;assert(settingsError(request.as<JsonObjectConst>()));
         request["sv2key"]="9auqWEzQDVyd2oe1JVGFLMLHZtCo2FFqZwtKA5gd9xbuEu7PH72";assert(!settingsError(request.as<JsonObjectConst>()));
         request["proto"]=0;request.remove("sv2key");
-        request["pool2"]="public-pool.io";assert(settingsError(request.as<JsonObjectConst>()));
+        // A pool account names no chain: the pools decide, Bitcoin-only ones included.
+        request["pool2"]="public-pool.io";assert(!settingsError(request.as<JsonObjectConst>()));
     }
     assert(!coin::addressCompatible(coin::XEC,"bitcoincash:qpm2qsznhks23z7629mms6s4cwef74vcwvy22gdx6a"));
     assert(!coin::poolCompatible(coin::BSV,"xec.solopool.org"));
@@ -102,12 +104,14 @@ int main() {
         JsonDocument bchSv2Url;
         assert(!deserializeJson(bchSv2Url, R"({"coin":1,"pool":"stratum2+tcp://bch.example.org:3333/9auqWEzQDVyd2oe1JVGFLMLHZtCo2FFqZwtKA5gd9xbuEu7PH72","addr":"bitcoincash:qpm2qsznhks23z7629mms6s4cwef74vcwvy22gdx6a"})"));
         assert(!settingsError(bchSv2Url.as<JsonObjectConst>()));
-        for (const char *raw : {R"({"coin":7})", R"({"coin":"BCH"})", R"({"coin":1})",
-            R"({"coin":1,"pool":"public-pool.io"})",
+        // The coin follows the address: a posted "coin" is not what is checked.
+        for (const char *raw : {R"({"coin":"BCH"})", R"({"algo":2})",
+            R"({"addr":"bitcoincash:qpm2qsznhks23z7629mms6s4cwef74vcwvy22gdx6a","pool":"public-pool.io"})",
             R"({"coin":1,"pool":"bch.example.org","proto":1})",
             R"({"coin":1,"pool":"stratum2+tcp://bch.example.org:3333/badkey"})",
-            R"({"coin":1,"pool":"bch.example.org","pool2":"solo.ckpool.org"})",
-            R"({"coin":1,"pool":"bch.example.org","addr":"bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh"})",
+            R"({"addr":"DSC6tGC2NvN6AHio2p8pU4seTbPKDi7KZb","pool":"dgb.example.org","pool2":"solo.ckpool.org"})",
+            R"({"algo":1,"pool":"ltc.example.org","addr":"bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh"})",
+            R"({"algo":1,"pool":"ltc.example.org","addr":"ltc1qw508d6qejxtdg4y5r3zarvary0c5xw7kgmn4n9","proto":1,"sv2key":"9auqWEzQDVyd2oe1JVGFLMLHZtCo2FFqZwtKA5gd9xbuEu7PH72"})",
             R"({"coin":0,"addr":"bitcoincash:qpm2qsznhks23z7629mms6s4cwef74vcwvy22gdx6a"})"}) {
             JsonDocument invalid; assert(!deserializeJson(invalid, raw));
             assert(settingsError(invalid.as<JsonObjectConst>()));
@@ -116,6 +120,17 @@ int main() {
         assert(!coin::poolCompatible(coin::BCH,"STRATUM+TCP://MAIN.PUBLIC-POOL.IO.:21496"));
         assert(coin::poolCompatible(coin::BCH,"public-pool.io.example.org"));
         assert(!coin::poolCompatible(coin::BTC,"b4c.f2pool.com"));
+        JsonDocument scrypt;
+        assert(!deserializeJson(scrypt, R"({"algo":1,"pool":"ltc.example.org","addr":"ltc1qw508d6qejxtdg4y5r3zarvary0c5xw7kgmn4n9","proto":0,"proto2":0})"));
+#ifdef BOARD_ASIC
+        assert(!strcmp(settingsError(scrypt.as<JsonObjectConst>()), "Scrypt is not supported by this board's ASIC"));
+#else
+        assert(!settingsError(scrypt.as<JsonObjectConst>()));
+        scrypt["proto"] = 1; scrypt["sv2key"] = authority;
+        assert(!strcmp(settingsError(scrypt.as<JsonObjectConst>()), "Scrypt requires Stratum V1"));
+#endif
+        Settings algo = settings; settingsApply(algo, scrypt.as<JsonObjectConst>());
+        assert(algo.miningAlgo == coin::SCRYPT && !settingsCompare(algo, settings).live);  // a restart applies it
     }
 
     assert(settings.sharePool);
