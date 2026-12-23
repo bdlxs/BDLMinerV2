@@ -100,7 +100,7 @@ for(const key of ['screen0','screen1','screen2','screen3'])CHOICES[key]=[[1,'Has
 function help(text){const p=document.createElement('p');p.className='field-help';p.textContent=text;return p}
 function render(data){
  const agents=data.capabilities?.user_agents;
- if(!Array.isArray(agents)||agents.length!==2||agents[0]!=='NerdMinerV2'||!/^BDLMinerV2\//.test(agents[1]))throw Error(t('Invalid response from the miner.'));
+ if(!Array.isArray(agents)||agents.length!==2||agents[0]!=='NerdMinerV2'||!/^BDLMinerV[23]\//.test(agents[1]))throw Error(t('Invalid response from the miner.'));
  CHOICES.ua=agents.map(value=>[value,value]);
  // The coin follows the payout address: kept in backups, never shown or posted.
  data={...data,schema:data.schema.filter(([key])=>key!=='uaauto'&&key!=='coin')};
