@@ -87,6 +87,74 @@ jobs:
           python3 firmware-rs/core/tests/fixtures/make_golden.py > firmware-rs/core/tests/fixtures/golden.json
           git diff --exit-code -- firmware-rs/core/tests/fixtures/golden.json
 
+  firmware-rs-esp:
+    # The Rust ESP32 firmware (firmware-rs/esp) still compiles and links: one
+    # dual-core Xtensa board with its screen and PSRAM, one single-core RISC-V
+    # board. All boards and their images: firmware-rs-esp.yml.
+    runs-on: cachyos
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - board: m5stickc-plus2
+            target: xtensa-esp32-espidf
+            mcu: esp32
+            gcc: xtensa-esp32-elf-gcc
+            features: m5stickc-plus2
+            sdkconfig: sdkconfig.defaults;sdkconfig.psram
+          - board: esp32c3-headless
+            target: riscv32imc-esp-espidf
+            mcu: esp32c3
+            gcc: riscv32-esp-elf-gcc
+            features: ""
+            sdkconfig: sdkconfig.defaults
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      # ESP-IDF creates its own Python environment and refuses to start from
+      # one: the image's Python, not the python312 action's.
+      - name: Python venv module
+        run: |
+          SUDO=$(command -v sudo || true)
+          $SUDO apt-get update -q
+          $SUDO apt-get install -y -q python3-venv
+      # No GITHUB_TOKEN here: on Forgejo it is not a GitHub token, and espup
+      # would send it to GitHub.
+      - uses: https://github.com/esp-rs/xtensa-toolchain@ec6d36527049a7f4fb2cb0c1a644668c1bb8a2a4 # v1.7.0
+        with:
+          # Same version as firmware-rs-esp.yml.
+          version: 1.97.0.0
+          default: true
+          # espup installs the Rust compiler only with an Xtensa target.
+          buildtargets: ${{ matrix.mcu == 'esp32c3' && 'esp32,esp32c3' || matrix.mcu }}
+          ldproxy: true
+          esp-riscv-gcc: ${{ matrix.mcu == 'esp32c3' }}
+      - name: Espressif GCC on PATH
+        run: |
+          if ! command -v "${{ matrix.gcc }}" >/dev/null; then
+            found=$(find "$HOME/.rustup" "$HOME/.espressif" -type f -name "${{ matrix.gcc }}" 2>/dev/null | head -n 1)
+            [ -x "$found" ] || { echo "::error::${{ matrix.gcc }} not found"; exit 1; }
+            dirname "$found" >> "$GITHUB_PATH"
+          fi
+      - name: Build
+        working-directory: firmware-rs/esp
+        env:
+          MCU: ${{ matrix.mcu }}
+          BDL_COMPAT_ENV: ${{ matrix.board }}
+          ESP_IDF_SDKCONFIG_DEFAULTS: ${{ matrix.sdkconfig }}
+        run: cargo build --locked --release --target ${{ matrix.target }} --features "${{ matrix.features }}"
+      # Both I2C drivers linked together: ESP-IDF aborts at boot.
+      - name: One I2C driver
+        working-directory: firmware-rs/esp
+        run: |
+          symbols=$(nm target/${{ matrix.target }}/release/bdlminer-esp)
+          if grep -q ' t check_i2c_driver_conflict$' <<<"$symbols" && grep -q ' T i2c_acquire_bus_handle$' <<<"$symbols"; then
+            echo "::error::both the legacy and the new I2C driver are linked: the firmware aborts at boot"
+            exit 1
+          fi
+
   test:
     runs-on: ubuntu-latest
     steps:
